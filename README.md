@@ -23,7 +23,7 @@ Preparation for **Quant Researcher (QR)** and **Quant Developer (QD)** interview
 
 **Quant Research**
 - Stochastic calculus — Brownian motion, Itô, Girsanov
-- [Finance](notes/finance/README.md) — returns, Sharpe ratio and its pitfalls, VaR and Expected Shortfall, portfolio theory, options and Greeks, bond duration and DV01, trading costs
+- [Finance](notes/finance/README.md) — returns, Sharpe ratio and its pitfalls, VaR and Expected Shortfall, portfolio theory, options and Greeks (with plots against spot, time and volatility), bond duration and DV01, trading costs
 - [Interest rates](notes/rates/README.md) — curves and bootstrapping, swaps, DV01 and bucketed risk, carry and roll-down, curve trades, swaptions and SABR, Hull-White and LMM, electronic swaps markets; deep dives on [SABR](notes/rates/sabr.md) and [LMM](notes/rates/lmm.md)
 - [Domain knowledge](notes/domain/README.md) — proprietary trading firm and middle office, trade lifecycle and clearing, futures and variation margin, FIFO vs average-cost P&L, reconciliation, Treasury futures (CTD, basis, implied repo), SOFR futures and convexity, options P&L explain and scenario margin, equity/energy/crypto, market calendar
 - [Trading and market making](notes/market-making/README.md) — order book, adverse selection (Glosten-Milgrom, Kyle), Avellaneda-Stoikov inventory quoting, microprice, RFQ pricing, hedging and risk controls, Almgren-Chriss execution, pairs trading, markouts
