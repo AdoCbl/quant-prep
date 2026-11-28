@@ -44,6 +44,8 @@ The interviewer scores communication as much as the code. Silence for five minut
 
 ## 2. Complexity in one page
 
+For the full treatment (loop sums, recursion trees, amortised and average-case analysis, lower bounds, measuring by experiment, hidden Python costs) see [complexity analysis](complexity.md).
+
 **Big-O** describes how running time (or memory) grows with input size n, ignoring constant factors. **Amortised** O(1) means a single call can be slow but the average over many calls is O(1) (e.g. `list.append`, which occasionally copies the whole list to a bigger buffer).
 
 **What fits in about one second** (roughly 10⁷–10⁸ simple steps in C++, 10⁶–10⁷ in pure Python):
