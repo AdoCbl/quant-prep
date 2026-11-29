@@ -1,53 +1,94 @@
 # Quant Interview Prep
 
-Preparation for **Quant Researcher (QR)** and **Quant Developer (QD)** interviews.
+Notes, worked problems and tested code for **Quant Researcher (QR)** and **Quant Developer (QD)** interviews.
+Every code snippet in the notes is runnable, and the outputs shown come from a real run.
 
-## Layout
+## Repository layout
 
-| Path | Purpose |
+```
+notes/
+  1-math/          probability, statistics, linear algebra, numerical methods
+  2-markets/       finance and Greeks, rates, commodities, market making, multi-asset domain
+  3-programming/   Python, data structures and algorithms, GPUs, system design, troubleshooting
+  4-ml-ai/         LLMs, agents, retrieval
+  5-interview/     reported questions, analytics engineering plan, behavioural
+src/quantprep/     tested Python code used by the notes
+tests/             pytest tests for src/quantprep
+cpp/               tested C++ code (header-only src/, one test per tests/*.cpp)
+```
+
+Each topic folder has the same shape:
+
+| Item | What it holds |
 |---|---|
-| `notes/<topic>/README.md` | Theory notes + solved problems per topic |
-| `src/quantprep/` | Python implementations (pricing, Monte Carlo, stats, ML) |
-| `tests/` | pytest tests for `src/quantprep` |
-| `cpp/src`, `cpp/tests` | C++ implementations for QD (data structures, low-latency, order book) |
-| `notebooks/` | Exploratory Jupyter notebooks |
-| `mock-interviews/` | Logs of mock interviews: questions asked, mistakes, follow-ups |
+| `README.md` | The main page for the topic |
+| `<subtopic>.md` | Deeper pages, linked from the topic README |
+| `img/` | Figures, in light and dark versions |
+| `scripts/` | Code that regenerates the figures or checks the code on the page |
 
-## Topics
+## Index
 
-**Both tracks**
-- [Probability](notes/probability/README.md) — toolkit (linearity, indicators, first-step analysis, Bayes, martingales), distributions, 14 classic problems checked by simulation
-- Brainteasers / mental math
-- [Culture fit and behavioural](notes/behavioral/culture-fit.md) — what trading firms look for, STAR answers, question bank, worked answers, red flags, questions to ask
-- Statistics — estimation, hypothesis testing, regression
+### 1. Math — [group index](notes/1-math/README.md)
 
-**Quant Research**
-- Stochastic calculus — Brownian motion, Itô, Girsanov
-- [Finance](notes/finance/README.md) — returns, Sharpe ratio and its pitfalls, VaR and Expected Shortfall, portfolio theory, options, bond duration and DV01, trading costs; plus [option Greeks](notes/finance/greeks.md) with plots of how each changes with spot, time to expiry and volatility
-- [Interest rates](notes/rates/README.md) — curves and bootstrapping, swaps, DV01 and bucketed risk, carry and roll-down, curve trades, swaptions and SABR, Hull-White and LMM, electronic swaps markets; deep dives on [SABR](notes/rates/sabr.md), [LMM](notes/rates/lmm.md) and [Treasury and SOFR futures](notes/rates/futures.md)
-- [Domain knowledge](notes/domain/README.md) — multi-asset proprietary trading and the middle office: trade lifecycle, futures and variation margin, FIFO vs average-cost P&L, reconciliation, equity index futures, energy and commodities, FX, crypto (perpetuals, funding, basis, OTC), options P&L explain and margin, market calendar, and coding exercises (multi-currency P&L, roll calendar, idempotent position keeper)
-- [Commodities](notes/commodities/README.md) — contracts, cost of carry and convenience yield, contango and backwardation, roll yield, seasonality and gas storage value, crack/spark/crush spreads, mean reversion and the Samuelson effect, cross hedging, Black-76 vs Bachelier and negative prices
-- [Trading and market making](notes/market-making/README.md) — order book, adverse selection (Glosten-Milgrom, Kyle), Avellaneda-Stoikov inventory quoting, microprice, RFQ pricing, hedging and risk controls, Almgren-Chriss execution, pairs trading, markouts
-- [Linear algebra](notes/linear-algebra/README.md) — PSD matrices, Cholesky and correlation repair, least squares and conditioning, PCA of curve moves
-- Numerical methods — root finding (bisection, Newton, Brent), gradient descent vs Newton, calibration (Levenberg–Marquardt) — see `notes/numerical-methods`
-- Machine learning — bias/variance, regularisation, time-series CV, overfitting in backtests
-- LLMs, agents, RAG, MCP — transformer basics, retrieval pipelines, agent patterns, finance pitfalls
+| Topic | Pages | What is covered |
+|---|---|---|
+| Probability | [README](notes/1-math/probability/README.md) | Toolkit (linearity, indicators, first-step analysis, Bayes, martingales), distributions, 14 classic problems checked by simulation |
+| Statistics | [README](notes/1-math/statistics/README.md) | Distributions, estimators, hypothesis tests, regression, regularisation, time series, PCA, Bayesian basics |
+| Linear algebra | [README](notes/1-math/linear-algebra/README.md) | Positive semi-definite matrices, Cholesky and correlation repair, least squares and conditioning, PCA of curve moves |
+| Numerical methods | [README](notes/1-math/numerical-methods/README.md) | Bisection, Newton, Brent, gradient descent vs Newton, calibration with Levenberg-Marquardt |
 
-**Quant Developer**
-- [Reported interview questions](notes/interview-questions/README.md) — a typical process and 48 publicly reported questions with worked solutions (probability, games, trading, stats, coding, C++/systems), answers checked by code
-- [Analytics platform engineering](notes/analytics-dev/README.md) — what gets tested, 10-day plan, analytic vs bumped Greeks, a tested risk and scenario engine (`src/quantprep/analytics`), bitemporal / any-horizon analytics, Git/CI/CD/Docker/Kubernetes, Elixir and the BEAM, on-call, 15 mock questions, behavioural stories, questions to ask
-- C++ — memory model, move semantics, templates, cache-friendly design, lock-free structures
-- [Python (mid/senior)](notes/python/README.md) — data model, internals, concurrency, performance, NumPy/pandas depth; plus [features, tricks and live-coding habits](notes/python/senior-features-and-tricks.md), [references and copies](notes/python/references-and-copies.md) and [under the hood](notes/python/internals.md) (how the built-in types and standard library containers are implemented, bytecode specialisation, memory, descriptors, GIL)
-- [Data structures and algorithms](notes/dsa/README.md) ([C++ version](notes/dsa/cpp.md), [complexity analysis](notes/dsa/complexity.md): loops, recursion, amortised, average vs worst case, lower bounds, measuring, hidden Python costs) — complexity, pattern picker, two pointers, sliding window, prefix sums, stacks and heaps, graphs (BFS, DFS, topological sort, Dijkstra, Bellman-Ford arbitrage), intervals, binary search on the answer, DP, backtracking, trading-flavoured problems (rolling VWAP, order book, Fenwick tree)
-- [GPUs and CUDA](notes/gpu-cuda/README.md) — CPU vs GPU, warps and the memory hierarchy, the CUDA model, coalescing, shared memory and reductions, occupancy, divergence, roofline and PCIe costs, Monte Carlo and tiled matmul kernels, streams, precision and determinism, libraries, profiling
-- [Diagnosing and troubleshooting](notes/troubleshooting/README.md) — a debugging method, wrong numbers (floating point, NaN, dtypes, joins, time zones, look-ahead), data checks and reconciliation, profiling, memory leaks, races and deadlocks, sanitizers, git bisect, flaky tests, production incidents, worked scenarios
-- System design — framework, latency numbers, risk/scenario service, swap market-making system, feed handler, kdb+ tick, matching engine, backtester — see [`notes/system-design`](notes/system-design/README.md), plus a [step-by-step worked example](notes/system-design/worked-example.md)
+### 2. Markets — [group index](notes/2-markets/README.md)
+
+| Topic | Pages | What is covered |
+|---|---|---|
+| Finance | [README](notes/2-markets/finance/README.md), [Greeks](notes/2-markets/finance/greeks.md) | Returns, Sharpe ratio, VaR and Expected Shortfall, portfolio theory, options, bonds, trading costs; Greeks with plots against spot, time and volatility |
+| Interest rates | [README](notes/2-markets/rates/README.md), [SABR](notes/2-markets/rates/sabr.md), [LMM](notes/2-markets/rates/lmm.md), [futures](notes/2-markets/rates/futures.md) | Curves, swaps, DV01, carry and roll-down, curve trades, swaptions, Hull-White; SABR and LMM deep dives; Treasury and SOFR futures |
+| Commodities | [README](notes/2-markets/commodities/README.md) | Cost of carry, contango and backwardation, roll yield, gas storage, crack/spark/crush spreads, mean reversion, cross hedging, negative prices |
+| Market making | [README](notes/2-markets/market-making/README.md) | Order book, adverse selection, inventory quoting, microprice, RFQ pricing, risk controls, optimal execution, pairs trading, markouts |
+| Multi-asset domain | [README](notes/2-markets/domain/README.md) | Trade lifecycle, futures and margin, P&L methods, reconciliation, equity index, energy, FX, crypto, options P&L explain, coding exercises |
+
+### 3. Programming — [group index](notes/3-programming/README.md)
+
+| Topic | Pages | What is covered |
+|---|---|---|
+| Python | [README](notes/3-programming/python/README.md), [features and tricks](notes/3-programming/python/senior-features-and-tricks.md), [references and copies](notes/3-programming/python/references-and-copies.md), [internals](notes/3-programming/python/internals.md) | Data model, concurrency, performance, NumPy and pandas; live-coding habits; aliasing; how built-in types are implemented |
+| Data structures and algorithms | [README](notes/3-programming/dsa/README.md), [C++ version](notes/3-programming/dsa/cpp.md), [complexity](notes/3-programming/dsa/complexity.md) | Pattern picker, two pointers, sliding window, heaps, graphs, intervals, DP, trading-flavoured problems; complexity analysis |
+| GPUs and CUDA | [README](notes/3-programming/gpu-cuda/README.md) | GPU hardware, the CUDA model, memory coalescing, reductions, occupancy, roofline, Monte Carlo and matrix-multiply kernels, precision |
+| System design | [README](notes/3-programming/system-design/README.md), [worked example](notes/3-programming/system-design/worked-example.md) | Framework, latency numbers, risk service, market-making system, feed handler, kdb+ tick, matching engine, backtester |
+| Troubleshooting | [README](notes/3-programming/troubleshooting/README.md) | Debugging method, wrong numbers, data checks, profiling, leaks, races, sanitizers, git bisect, flaky tests, incidents |
+
+### 4. ML and AI — [group index](notes/4-ml-ai/README.md)
+
+| Topic | Pages | What is covered |
+|---|---|---|
+| LLMs and agents | [README](notes/4-ml-ai/llm-agents/README.md), [real cases and tricks](notes/4-ml-ai/llm-agents/real-cases-and-tricks.md) | How LLMs work, prompting, retrieval (RAG), agents and MCP, evaluation; worked designs and practical tricks |
+
+### 5. Interview — [group index](notes/5-interview/README.md)
+
+| Topic | Pages | What is covered |
+|---|---|---|
+| Reported questions | [README](notes/5-interview/interview-questions/README.md) | A typical process and 48 publicly reported questions with worked solutions checked by code |
+| Analytics engineering | [README](notes/5-interview/analytics-dev/README.md) | 10-day plan, analytic vs bumped Greeks, a tested risk engine, bitemporal data, CI/CD and containers, on-call, mock questions |
+| Behavioural | [README](notes/5-interview/behavioral/README.md), [culture fit](notes/5-interview/behavioral/culture-fit.md) | What firms look for, STAR answers, question bank, red flags, questions to ask |
+
+Not written yet: brainteasers, stochastic calculus, machine learning, C++ language notes, kdb+/q.
+
+## Code
+
+| Package | What it holds | Tests | Used by |
+|---|---|---|---|
+| `src/quantprep/pricing/` | Black-Scholes price and Greeks | `tests/test_black_scholes.py` | finance, numerical methods |
+| `src/quantprep/numerics/` | Root finding and optimisation | `tests/test_numerics.py` | numerical methods |
+| `src/quantprep/classics/` | Hash map, heap, LRU cache, trie, union-find, streaming statistics, binary search | `tests/test_classics.py` | Python, DSA |
+| `src/quantprep/systems/` | Order book with price-time priority | `tests/test_order_book.py` | DSA, system design, market making |
+| `src/quantprep/analytics/` | Risk and scenario engine | `tests/test_risk_engine.py` | analytics engineering |
+| `cpp/src/` | Lock-free ring buffer | `cpp/tests/test_ring_buffer.cpp` | system design |
 
 ## Commands
 
 ```bash
-uv sync                 # install Python deps
+uv sync                 # install Python dependencies
 uv run pytest           # run Python tests
+uv run ruff check .     # lint
 make -C cpp test        # build and run C++ tests
-uv run jupyter lab      # notebooks
 ```

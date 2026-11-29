@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 from scipy.optimize import brentq
 
-from quantprep.black_scholes import bs_price
 from quantprep.numerics.optimization import gradient_descent, levenberg_marquardt, newton_minimize
 from quantprep.numerics.root_finding import (
     bisection,
@@ -14,6 +13,7 @@ from quantprep.numerics.root_finding import (
     safeguarded_newton,
     secant,
 )
+from quantprep.pricing.black_scholes import bs_price
 
 f = lambda x: x**3 - 2 * x - 5          # classic example; root ≈ 2.0945514815
 df = lambda x: 3 * x**2 - 2

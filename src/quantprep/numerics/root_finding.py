@@ -16,7 +16,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from quantprep.black_scholes import bs_price, bs_vega
+from quantprep.pricing.black_scholes import bs_price, bs_vega
 
 Fn = Callable[[float], float]
 

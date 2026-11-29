@@ -1,6 +1,6 @@
 from math import exp
 
-from quantprep.black_scholes import bs_price
+from quantprep.pricing.black_scholes import bs_price
 
 
 def test_put_call_parity():

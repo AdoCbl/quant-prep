@@ -13,7 +13,6 @@ import statistics
 
 import pytest
 
-from quantprep.black_scholes import bs_price
 from quantprep.classics.binary_search import (
     binary_search,
     bisect_root,
@@ -30,6 +29,7 @@ from quantprep.classics.lru_cache import LRUCache, LRUCacheOrdered, lru_memoize
 from quantprep.classics.streaming import RunningMeanVar, RunningMedian, sliding_window_max
 from quantprep.classics.trie import Trie
 from quantprep.classics.union_find import UnionFind
+from quantprep.pricing.black_scholes import bs_price
 
 
 # ---------- hash map ----------

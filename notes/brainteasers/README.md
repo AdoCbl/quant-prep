@@ -1,5 +1,0 @@
-# brainteasers
-
-## Key concepts
-
-## Problems
