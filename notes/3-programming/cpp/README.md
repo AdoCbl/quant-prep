@@ -4,6 +4,9 @@ The language features that interviews for developer roles test, each shown in a 
 The focus is on what each feature costs and the mistakes it prevents or causes. Each term is
 explained the first time it appears, and a glossary is at the end.
 
+Pages in this folder: [C++ basics](basics.md) (start here if the fundamentals are rusty), this page,
+and [C++20 in depth](cpp20.md).
+
 Related pages: [data structures and algorithms in C++](../dsa/cpp.md) (containers and algorithms),
 [system design](../system-design/README.md) (low-latency architecture),
 [troubleshooting](../troubleshooting/README.md) (sanitizers, races, deadlocks). Tested header-only
@@ -831,7 +834,8 @@ padded apart:       122 ms
 - `std::condition_variable` waits for a condition. Always wait with a predicate, because spurious
   wakeups happen.
 - `std::latch` and `std::barrier` (C++20) wait until several threads arrive.
-- `std::atomic<std::shared_ptr<T>>` (C++20) swaps configuration snapshots safely.
+- `std::atomic<std::shared_ptr<T>>` (C++20) swaps configuration snapshots safely (not yet in
+  Apple's libc++).
 
 ---
 
