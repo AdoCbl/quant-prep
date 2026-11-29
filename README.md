@@ -9,7 +9,7 @@ Every code snippet in the notes is runnable, and the outputs shown come from a r
 notes/
   1-math/          probability, statistics, linear algebra, numerical methods
   2-markets/       finance and Greeks, rates, commodities, market making, multi-asset domain
-  3-programming/   Python, data structures and algorithms, GPUs, system design, troubleshooting
+  3-programming/   Python, modern C++, data structures and algorithms, GPUs, system design, troubleshooting
   4-ml-ai/         LLMs, agents, retrieval
   5-interview/     reported questions, analytics engineering plan, behavioural
 src/quantprep/     tested Python code used by the notes
@@ -52,6 +52,7 @@ Each topic folder has the same shape:
 | Topic | Pages | What is covered |
 |---|---|---|
 | Python | [README](notes/3-programming/python/README.md), [features and tricks](notes/3-programming/python/senior-features-and-tricks.md), [references and copies](notes/3-programming/python/references-and-copies.md), [internals](notes/3-programming/python/internals.md) | Data model, concurrency, performance, NumPy and pandas; live-coding habits; aliasing; how built-in types are implemented |
+| Modern C++ | [README](notes/3-programming/cpp/README.md) | Move semantics, smart pointers, forwarding, lambdas, constexpr, concepts, optional/variant/expected, ranges, memory model, false sharing, allocations, coroutines, undefined behaviour |
 | Data structures and algorithms | [README](notes/3-programming/dsa/README.md), [C++ version](notes/3-programming/dsa/cpp.md), [complexity](notes/3-programming/dsa/complexity.md) | Pattern picker, two pointers, sliding window, heaps, graphs, intervals, DP, trading-flavoured problems; complexity analysis |
 | GPUs and CUDA | [README](notes/3-programming/gpu-cuda/README.md) | GPU hardware, the CUDA model, memory coalescing, reductions, occupancy, roofline, Monte Carlo and matrix-multiply kernels, precision |
 | System design | [README](notes/3-programming/system-design/README.md), [worked example](notes/3-programming/system-design/worked-example.md) | Framework, latency numbers, risk service, market-making system, feed handler, kdb+ tick, matching engine, backtester |
@@ -71,7 +72,7 @@ Each topic folder has the same shape:
 | Analytics engineering | [README](notes/5-interview/analytics-dev/README.md) | 10-day plan, analytic vs bumped Greeks, a tested risk engine, bitemporal data, CI/CD and containers, on-call, mock questions |
 | Behavioural | [README](notes/5-interview/behavioral/README.md), [culture fit](notes/5-interview/behavioral/culture-fit.md) | What firms look for, STAR answers, question bank, red flags, questions to ask |
 
-Not written yet: brainteasers, stochastic calculus, machine learning, C++ language notes, kdb+/q.
+Not written yet: brainteasers, stochastic calculus, machine learning, kdb+/q.
 
 ## Code
 
