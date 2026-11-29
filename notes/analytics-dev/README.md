@@ -56,7 +56,7 @@ DV01, scenario P&L and history.
 | 1 | Black-Scholes, Greeks, parity ([finance §6](../finance/README.md#6-options)) | derive delta and vega, and state put-call parity and what breaks it |
 | 2 | Sections 3–4 here; read the risk engine and its tests | explain bump size, central differences and the error trade-off |
 | 3 | Rates: curves, DV01, bucketed risk ([rates §1–5](../rates/README.md)) | compute a swap's PV and DV01 by hand |
-| 4 | Domain: futures, P&L, Treasury and SOFR futures ([domain](../domain/README.md)) | explain variation margin, FIFO P&L, CTD and the convexity adjustment |
+| 4 | Domain: futures, P&L, equity index, energy, FX, crypto ([domain](../domain/README.md)); rates futures ([Treasury and SOFR futures](../rates/futures.md)) | explain variation margin, FIFO P&L, index fair value, perpetual funding, CTD |
 | 5 | Linear algebra and numerical methods | explain Cholesky, PCA, conditioning, Newton vs Brent, least squares |
 | 6 | Probability and statistics | solve 10 classic problems aloud in under 5 minutes each |
 | 7 | DSA: 8 problems from [DSA](../dsa/README.md), timed at 25 minutes | solve and test each without hints |

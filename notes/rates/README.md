@@ -9,7 +9,7 @@ running it. Basics such as duration and convexity of a single bond are in the
 [finance page](../finance/README.md#7-bonds-and-interest-rates-basics).
 
 Deep dives with figures: [SABR](sabr.md) (smile model, parameters, calibration, hedging) and
-[LMM](lmm.md) (forward market model, volatility and correlation, swaptions, Bermudans).
+[LMM](lmm.md) (forward market model, volatility and correlation, swaptions, Bermudans), and [Treasury and SOFR futures](futures.md) (cheapest to deliver, basis, implied repo, SOFR strip and convexity).
 
 Contents:
 
