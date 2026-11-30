@@ -7,7 +7,7 @@ Abbreviations are spelled out on first use, and a glossary is at the end.
 
 Next steps: [modern C++](README.md) (move semantics, smart pointers, lambdas, concurrency, with
 runnable programs), [C++20 in depth](cpp20.md), and
-[data structures and algorithms in C++](../dsa/cpp.md).
+[data structures and algorithms in C++](../dsa/cpp.md), [the standard library under the hood](stl-internals.md).
 
 Main references: [cppreference](https://en.cppreference.com/w/cpp),
 [learncpp.com](https://www.learncpp.com/) (a free tutorial in order),

@@ -5,7 +5,8 @@ for, and the details interviewers probe. It is a knowledge page: each row links 
 reference for exact rules and examples. Abbreviations are spelled out on first use, and a
 glossary is at the end.
 
-Related pages: [C++ basics](basics.md) and [modern C++](README.md). The modern C++ page has
+Related pages: [C++ basics](basics.md), [modern C++](README.md) and
+[the standard library under the hood](stl-internals.md). The modern C++ page has
 runnable programs for concepts, ranges, `span`, `jthread`, `consteval` and coroutines.
 
 Main references: [cppreference C++20 overview](https://en.cppreference.com/w/cpp/20),

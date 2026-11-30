@@ -5,7 +5,7 @@ The focus is on what each feature costs and the mistakes it prevents or causes. 
 explained the first time it appears, and a glossary is at the end.
 
 Pages in this folder: [C++ basics](basics.md) (start here if the fundamentals are rusty), this page,
-and [C++20 in depth](cpp20.md).
+[C++20 in depth](cpp20.md), and [the standard library under the hood](stl-internals.md).
 
 Related pages: [data structures and algorithms in C++](../dsa/cpp.md) (containers and algorithms),
 [system design](../system-design/README.md) (low-latency architecture),

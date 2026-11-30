@@ -2,7 +2,7 @@
 
 The C++ companion to the [Python DSA page](README.md): the standard library containers and
 algorithms you need, the bugs interviewers watch for, and the same patterns written in modern
-C++ (C++20). The language features themselves are on the [modern C++ page](../cpp/README.md). Each term is explained the first time it appears; a glossary is at the end.
+C++ (C++20). The language features themselves are on the [modern C++ page](../cpp/README.md). How the containers are implemented is on [the standard library under the hood](../cpp/stl-internals.md). Each term is explained the first time it appears; a glossary is at the end.
 
 Every program in sections 4–8 is complete (the one-line snippet in section 2 is a fragment). Compile and run one with
 `clang++ -std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror file.cpp -o prog && ./prog`.
