@@ -281,57 +281,53 @@ Know this one for any role that uses kdb+:
 
 ## Part 4 — Common follow-up questions
 
-Each answer gives the short version first, then how to back it up.
-
 1. **"Volume grows 10×. What breaks first?"**
-    Find the bottleneck stage by stage: input rate, computation, storage writes, query load.
-    Scale the stage that saturates first: partition by instrument or desk, add workers behind
-    a queue, cache repeated results, and conflate updates (keep only the latest per key) where
-    intermediate values do not matter. Back it up with numbers: messages per second per worker
-    × number of workers against the new peak rate.
+    Go through the stages one at a time: incoming messages, computation, writes to storage,
+    queries. Ask which one hits its limit first, then scale that one. You might split by
+    instrument or desk, add workers behind a queue, cache repeated results, or conflate updates
+    (keep only the latest per key) where nobody needs the values in between. Put numbers on it:
+    messages per second per worker, times the number of workers, against the new peak.
 
 2. **"How do you make results reproducible?"**
-    Version every input and store the versions with each result: market data snapshot ID,
-    position version, code and library version, and configuration. Keep the input event logs,
-    so that any run can be replayed exactly. Then "why did this number change?" becomes a diff
-    of versions.
+    Version every input and store the versions next to each result: the market data snapshot
+    ID, the position version, the code and library versions, and the configuration. Keep the
+    input event logs too, so you can replay any run exactly. Then "why did this number change?"
+    becomes a matter of comparing versions instead of an investigation.
 
 3. **"How do you avoid processing a trade twice?"**
-    Give every trade a unique ID and make processing idempotent: an ID already seen is
-    ignored, so a redelivered message does no harm. Use per-source sequence numbers to detect
-    both gaps (missing messages, so request a resend) and duplicates.
+    Give every trade a unique ID and make processing idempotent, meaning an ID you've already
+    seen gets ignored. Then a message that arrives twice does no harm. Sequence numbers from each
+    source let you spot both gaps, where you ask for a resend, and duplicates.
 
 4. **"A downstream system is slow. What happens?"**
-    Back-pressure: queues have a fixed size, and when one fills, the producer either drops or
-    merges older updates (conflation), or slows down. Never let one slow consumer block the
-    critical path; give each consumer its own queue so it falls behind alone, and alert on
-    queue depth.
+    You need back-pressure. Queues have a fixed size, and when one fills up, the producer either
+    drops or merges older updates, or slows down. What you must avoid is one slow consumer
+    blocking the critical path. Give each consumer its own queue so a slow one only falls behind
+    by itself, and alert on queue depth.
 
 5. **"How do you deploy changes safely to a live trading system?"**
-    - Before release: tests, then replay recorded production traffic and compare outputs with
-      the current version.
-    - During release: roll out gradually (one instrument or desk first), outside trading hours
-      where possible, behind feature switches.
-    - After release: watch the metrics, and keep a fast rollback and a kill switch ready.
+    Before release, run the tests, then replay recorded production traffic through the new
+    version and compare its output with the current one. Roll out gradually, say one instrument
+    or desk first, outside trading hours where you can, with feature switches to turn things off.
+    Afterwards, watch the metrics, and keep a fast rollback and a kill switch ready.
 
 6. **"C++ or Python for this part?"**
-    Python (or Java or C#) for orchestration, analytics and research, where development speed
-    matters more than microseconds. C++ or Rust for latency-critical or compute-heavy code:
-    pricing libraries, feed handlers, matching. Join them with bindings such as pybind11, so
-    research code calls the same pricing library as production.
+    Python (or Java or C#) for orchestration, analytics and research, where how fast you can
+    write and change the code matters more than microseconds. C++ or Rust for the parts where
+    latency or raw compute matters: pricing libraries, feed handlers, matching. Join the two with
+    bindings like pybind11, so research and production call the same pricing code.
 
 7. **"How would you monitor it?"**
-    Two layers of metrics:
-    - **Business:** risk freshness, quotes live, hit rate, P&L.
-    - **Technical:** latency percentiles, queue depth, error rates, memory.
+    On two levels. Business metrics tell you whether it's doing its job: how fresh the risk is,
+    whether quotes are live, hit rate, P&L. Technical metrics tell you why it isn't: latency
+    percentiles, queue depth, error rates, memory. Every alert should be something a person can
+    act on, and it should link to a runbook so whoever's on call knows the first steps.
 
-    Every alert must be actionable and link to a runbook, so the on-call person knows the first
-    steps.
-
-8. **"Where is the single point of failure?"**
-    Walk through each box on the diagram and ask what happens if it dies. Each one needs a
-    standby or a fast restart, and its state must be recoverable from a log or a replica. Watch
-    for hidden ones: a shared database, a configuration service, one network link.
+8. **"Where's the single point of failure?"**
+    Walk through every box on the diagram and ask what happens if it dies. Each one needs a
+    standby or a quick restart, and it has to be able to rebuild its state from a log or a
+    replica. Watch for the ones that aren't drawn as boxes, like a shared database, a
+    configuration service or a single network link.
 
 ---
 

@@ -687,63 +687,61 @@ Try each one before reading the answer.
 
 ## 12. Interview questions
 
-Each answer gives the short version first, then the reasoning, then a likely follow-up where one
-is common.
-
 1. **Why is appending to a Python list O(1) if it sometimes copies the whole list?**
-    Because the buffer grows by a constant factor, not a constant amount. The copies happen at
-    sizes that form a geometric series, so their total over n appends is O(n), which is O(1)
-    per append on average (amortised). A single append can still take O(n).
+    Because the list grows by a percentage, not by a fixed number of slots. The copies happen at
+    sizes that grow geometrically, so all of them together add up to O(n) over n appends. That's
+    O(1) per append on average. Any single append can still be O(n); it's the average that's
+    constant.
 
 2. **Is a dict lookup O(1)?**
-    On average, yes, provided the hash spreads keys evenly. In the worst case, with all keys in
-    the same slot, it is O(n). Python randomises string hashes per process so that an attacker
-    cannot craft colliding keys on purpose.
+    On average, yes, as long as the hash spreads the keys out. If every key lands in the same
+    slot, it's O(n). Python randomises string hashes each run so that nobody can deliberately
+    feed it keys that collide.
 
 3. **Why can't a comparison sort beat O(n log n)?**
-    It must tell apart all n! orderings using yes/no answers, so it needs at least log₂(n!)
-    comparisons, which is Θ(n log n). Radix sort and counting sort avoid the bound by not
-    comparing; they need integer or fixed-width keys.
+    It has to work out which of the n! possible orders the input is in, using yes/no questions.
+    That takes at least log₂(n!) questions, which is about n log n. Radix sort and counting sort
+    avoid the limit because they never compare two elements; they look at the digits of
+    integer keys instead.
 
-4. **Building a heap with `heapify` is O(n), but n pushes cost O(n log n). Why?**
-    `heapify` sifts nodes down starting from the bottom. Half the nodes are leaves and do no
-    work, a quarter move at most one level, an eighth at most two, and so on. The total is
-    n × (1/4 + 2/8 + 3/16 + …) = O(n). Pushing one at a time sifts each new node up through a
-    tree that is already about log n high.
+4. **Building a heap with `heapify` is O(n), but pushing n items is O(n log n). Why?**
+    `heapify` works from the bottom up, sifting nodes down. Half the nodes are leaves and don't
+    move at all. A quarter move down at most one level, an eighth at most two, and so on. Add
+    that up and it's n × (1/4 + 2/8 + 3/16 + …), which comes to about n. Pushing one at a time is
+    different: each new item may have to climb the full height of the heap, which is log n.
 
-5. **What is the space complexity of recursive DFS?**
-    O(depth), for the call stack. On a path-shaped graph the depth is V, the number of
-    vertices, which exceeds Python's default limit of about 1,000 frames. Use an explicit
-    stack.
+5. **How much memory does a recursive DFS use?**
+    As much as the recursion is deep. On a graph that's just one long path, that's every vertex,
+    and in Python it'll hit the default limit of about 1,000 frames. Use an explicit stack
+    instead.
 
-6. **Your O(n log n) solution is slower than a colleague's O(n²) one. How?**
-    Big-O describes how cost grows, not the speed at a particular n. The O(n²) code can win
-    when n is small, when its constant factor is smaller (a tight array loop against Python
-    objects), or when it is cache-friendly and yours is not. Measure at the sizes you care
-    about.
+6. **Your O(n log n) solution is slower than a colleague's O(n²) one. How can that be?**
+    Big-O tells you how the cost grows as n gets large, not how fast something is at the n you
+    actually have. For small inputs the O(n²) code can easily win if each step is cheaper, for
+    example a tight loop over an array against your code juggling Python objects, or if it's
+    friendlier to the cache. Measure at the sizes you care about.
 
 7. **What is pseudo-polynomial time?**
-    Polynomial in the numeric value of an input but exponential in its length in bits. The
-    knapsack dynamic programming solution is O(n·W) for capacity W: fine for W = 10⁴,
-    impossible for W = 10¹⁸, even though writing 10¹⁸ takes only 60 bits.
+    It's when the running time is polynomial in the *value* of a number in the input, but not in
+    how many digits it has. The knapsack dynamic program is O(n·W) for capacity W. That's fine
+    for W = 10,000 and hopeless for W = 10¹⁸, even though writing down 10¹⁸ only takes 60 bits.
 
-8. **How would you check a function's complexity empirically?**
-    A doubling test: time it at n and 2n, taking the minimum of several runs. log₂ of the
-    ratio estimates the exponent: about 1 means linear, 2 quadratic. A log factor is hard to
-    see in timings, so count operations instead to confirm it.
+8. **How would you check a function's complexity by measuring it?**
+    Time it at n and at 2n, taking the fastest of a few runs each time. Take log₂ of the ratio:
+    about 1 means linear, about 2 means quadratic. A log factor barely shows up in timings, so if
+    you need to confirm one, count operations instead.
 
 9. **What does O(α(n)) mean for union-find?**
-    α is the inverse Ackermann function. It grows so slowly that it is at most 4 for any input
-    that could ever exist, so union-find with path compression and union by rank is
-    effectively constant time per operation.
+    α is the inverse Ackermann function, which grows absurdly slowly. It's at most 4 for any
+    input you could ever store. So union-find with path compression and union by rank is
+    constant time per operation for all practical purposes.
 
-10. **Price levels in an order book: balanced tree or array indexed by tick?**
-    - **Tree:** O(log L) insert and best-price lookup for L levels, and any price range.
-    - **Array:** O(1) access by tick. It needs memory for the whole price range, and finding
-      the next best price after the best level empties means scanning.
-
-    Exchange engines with a narrow tick range often use the array. A tree suits wide or sparse
-    price ranges.
+10. **Order book price levels: balanced tree or array indexed by tick?**
+    A tree gives O(log L) inserts and best-price lookups for L levels, and it doesn't care how
+    wide the price range is. An array gives O(1) access by tick, but you need memory for the
+    whole price range, and when the best level empties you have to scan for the next one. With
+    a narrow tick range the array usually wins, which is why many exchange engines use it. For
+    wide or sparse price ranges, use the tree.
 
 ---
 

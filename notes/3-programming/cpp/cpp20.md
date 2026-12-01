@@ -268,118 +268,119 @@ instead of failing in production.
 
 ## 13. Interview questions
 
-Each answer gives the short version first, then the reasoning, then a likely follow-up where one
-is common.
+1. **What does a concept give you that `enable_if` didn't?**
+    Mostly readability and much better errors. You write `template <std::integral T>` and
+    that's the whole constraint. If someone passes a `double`, the error appears at their call
+    and says which requirement failed, instead of a wall of text from deep inside the template.
+    Concepts also take part in overload resolution: if two overloads match, the more
+    constrained one wins. Before C++20 you needed SFINAE ("substitution failure is not an
+    error") tricks to get the same effect.
 
-1. **What does a concept give you that `enable_if` did not?**
-    Readable constraints, clear errors and simple overloading. A concept names a requirement
-    such as `std::integral<T>`. A bad call fails at the call site, and the error names the
-    requirement that was not met, instead of pages of errors from inside the template. When
-    two overloads both match, the more constrained one wins. Before C++20 that needed SFINAE
-    (substitution failure is not an error) tricks.
+2. **When is one overload "more constrained" than another?**
+    When its constraint includes the other one's, once both are broken down into named
+    concepts joined with `&&` and `||`. `std::signed_integral` is defined as `std::integral`
+    plus a signedness check, so for an `int` the `signed_integral` overload wins.
 
-2. **When is one constrained overload "more constrained" than another?**
-    When its constraint logically includes the other's, after both are broken down into named
-    concepts joined by `&&` and `||`. For example, `std::signed_integral` is defined as
-    `std::integral` plus a signedness check, so an overload on `signed_integral` beats one on
-    `integral` for `int`.
-
-    *Follow-up: what if I write the same expression twice by hand?* The compiler compares only
-    named concepts, not equivalent expressions, so the call becomes ambiguous. Put shared
-    requirements in a named concept.
+    The trap is writing the same condition out by hand in two `requires` clauses. The compiler
+    only compares named concepts, not expressions that happen to look the same, so the call
+    becomes ambiguous. Put the shared part in a named concept.
 
 3. **Why are views lazy, and what can go wrong?**
-    A view computes each element only when it is read. `v | filter(f) | take(3)` stops after
-    three matches and allocates nothing. The pitfalls:
-    - Views do not own their data, so a view over a temporary dangles.
-    - `filter` caches its first position, so changing the container after iterating gives
-      stale results. Such views also cannot be iterated through a `const` reference.
-    - A function with side effects passed to a view may run more than once per element.
+    A view doesn't compute anything until you read from it. So `v | filter(f) | take(3)` stops
+    as soon as it has three matches, and it never allocates.
+
+    The problems come from views not owning their data. A view over a temporary dangles once
+    the temporary is gone. `filter` also caches where its first element is, so if you iterate,
+    change the container, and iterate again, you can get stale results. That caching is also
+    why you can't iterate some views through a `const&`. And if your lambda has side effects,
+    don't assume it runs exactly once per element.
 
 4. **What does `= default` on `operator<=>` do?**
-    It compares base classes and then members in declaration order, stopping at the first
-    difference. It returns the weakest ordering category among them: `strong_ordering` for
-    integers, but `partial_ordering` if any member is a `double`, because NaN is unordered. It
-    also declares a defaulted `operator==`, so all six comparison operators work.
+    It compares the base classes and then the members, in the order they're declared, and stops
+    at the first one that differs. The result type is the weakest one among the members: two
+    `int`s give `strong_ordering`, but a `double` member makes it `partial_ordering`, because NaN
+    isn't ordered against anything. It also gives you a defaulted `==`, so all six comparison
+    operators work.
 
-5. **Why is `==` not derived from `<=>`?**
-    Equality is often much cheaper than ordering. Two strings of different lengths are unequal
-    immediately, but `<=>` has to compare characters to find which is smaller. So C++20
-    rewrites `<`, `>`, `<=` and `>=` through `<=>`, and `!=` through `==`, but never `==`
-    through `<=>`.
+5. **Why isn't `==` generated from `<=>`?**
+    Because equality is often much cheaper. Two strings of different lengths can't be equal, so
+    `==` can stop right away. `<=>` still has to walk the characters to find out which one is
+    smaller. So C++20 builds `<`, `>`, `<=` and `>=` from `<=>`, and `!=` from `==`, but never
+    `==` from `<=>`.
 
 6. **Stackless vs stackful coroutines?**
-    C++20 coroutines are stackless: the compiler keeps the coroutine's locals in a frame, which
-    is heap-allocated unless the compiler can elide it. A coroutine can suspend only at
-    `co_await` or `co_yield` in its own body, not inside an ordinary function it calls, and
-    each one costs a single small frame. Stackful coroutines (fibers) keep a whole stack. They
-    can suspend anywhere in the call chain, but cost more memory and a heavier switch.
+    C++20 coroutines are stackless. The compiler moves the coroutine's local variables into a
+    frame, usually on the heap unless it can optimise that away. The upside is that each
+    coroutine is cheap. The downside is that it can only suspend at a `co_await` or `co_yield`
+    in its own body, not from inside some ordinary function it calls.
+
+    Stackful coroutines, often called fibers, keep a whole stack each. They can suspend from
+    anywhere in the call chain, but they use more memory and switching between them costs more.
 
 7. **What happens at `co_await expr`?**
-    The awaiter's three hooks run in turn:
-    1. `await_ready()`: if it returns true, the result is already available and the coroutine
-       does not suspend.
-    2. Otherwise the coroutine's state is saved in its frame and `await_suspend(handle)` runs.
-       It typically stores the handle so that something, such as completed I/O or a
-       scheduler, can resume the coroutine later.
-    3. On resumption, `await_resume()` returns the value of the expression.
+    The compiler asks the awaiter three things. First it calls `await_ready()`: if the result is
+    already there, it just carries on. Otherwise it saves the coroutine's state and calls
+    `await_suspend(handle)`. That function usually hands the handle to something, such as an
+    I/O callback or a scheduler, that will resume the coroutine later. When it's resumed,
+    `await_resume()` produces the value of the `co_await` expression.
 
-    The promise type, chosen from the coroutine's return type, controls what happens at the
-    start, at the end and at `co_return`.
+    The return type's promise type decides what happens at the start, at the end and on
+    `co_return`.
 
-8. **What problems do modules solve, and why are they not everywhere yet?**
-    They replace textual `#include` with compiled interfaces. Each module is parsed once
-    instead of once per translation unit, macros and private helpers stop leaking, and include
-    order stops mattering. Adoption is slow because build systems must find the dependencies
-    between modules and compile them in order, and compiler support differs: Apple clang still
-    rejects named modules, and `import std;` (C++23) is only partly supported.
+8. **What do modules fix, and why aren't they everywhere yet?**
+    `#include` literally pastes text, so a big header gets parsed again in every file that
+    includes it, and its macros leak into your code. A module is compiled once, and only what it
+    exports is visible, so builds get faster and include order stops mattering.
+
+    Adoption is slow for practical reasons. Build systems now have to work out which modules
+    depend on which and compile them in the right order, and compiler support still varies.
+    Apple's clang rejects named modules today, and `import std;` (C++23) is only partly there.
 
 9. **`consteval` vs `constexpr` vs `constinit`?**
-    - **`constexpr` function:** may run at compile time when its inputs are constants;
-      otherwise it runs at run time.
-    - **`consteval` function:** must run at compile time; a call that cannot is a compile
-      error.
-    - **`constinit` variable:** its initial value must be computed at compile time, which rules
-      out initialisation-order bugs, but the variable stays mutable. A `constexpr` variable is
-      both compile-time and `const`.
+    A `constexpr` function *can* run at compile time if you give it constants; otherwise it just
+    runs normally. A `consteval` function *must* run at compile time, and calling it with a
+    run-time value is a compile error. `constinit` is about variables: the starting value has to
+    be worked out at compile time, which avoids static-initialisation-order problems, but the
+    variable can still change afterwards. A `constexpr` variable is both compile-time and
+    `const`.
 
-10. **What is `std::jthread` for?**
-    It is a thread that joins in its destructor, so a forgotten `join` no longer calls
-    `std::terminate`. It also supports cooperative cancellation. The thread function can take
-    a `std::stop_token` and check `stop_requested()`, and the destructor requests a stop before
-    joining.
+10. **What's `std::jthread` for?**
+    It fixes two annoyances with `std::thread`. It joins in its destructor, so forgetting to
+    `join` no longer kills the program with `std::terminate`. And it has built-in cooperative
+    cancellation: your thread function can take a `std::stop_token` and check
+    `stop_requested()`, and the destructor asks the thread to stop before joining it.
 
 11. **`latch` vs `barrier` vs semaphore?**
-    - **`latch`:** a single-use countdown. Threads wait until it reaches zero, for example
-      until all workers have started.
-    - **`barrier`:** reusable. All threads wait at the end of each phase, and an optional
-      completion function runs once per phase. Use it for step-by-step simulations.
-    - **`counting_semaphore`:** a count of permits that limits how many threads use a resource
-      at once, for example four connections at most. `binary_semaphore` is a lightweight
-      signal.
+    A `latch` counts down once and then it's done. It's good for "wait until all the workers
+    have started". A `barrier` resets after every round, so it suits step-by-step work where
+    all threads finish phase one before anyone starts phase two. It can also run a function
+    once at the end of each phase. A `counting_semaphore` holds a number of permits and limits
+    how many threads can use something at once, for example at most four connections.
 
-12. **Why use `std::bit_cast` instead of `reinterpret_cast` or a union?**
-    Reading an object through a pointer to an unrelated type breaks strict aliasing, and
-    reading the inactive member of a union is not allowed in C++. Both are undefined
-    behaviour, so the optimiser may break the code. `std::bit_cast<std::uint64_t>(x)` copies
-    the bits into a new object of the same size. Its behaviour is defined, it is as fast as
-    `memcpy` (usually a single register move), and it works in `constexpr`.
+12. **Why `std::bit_cast` instead of `reinterpret_cast` or a union?**
+    Reading a `double` through a `uint64_t*` breaks the strict aliasing rule, and reading the
+    member of a union you didn't last write isn't allowed in C++ either. Both are undefined
+    behaviour, so the optimiser is allowed to break your code. `std::bit_cast<std::uint64_t>(x)`
+    copies the bits into a new object instead, which is well-defined. It usually compiles to a
+    single register move, and it even works in `constexpr`.
 
-13. **What does `std::format` improve on?**
-    Compared with `printf`, it is type-safe: the format string is checked against the
-    arguments at compile time, and user types can be supported by writing a
-    `std::formatter`. Compared with iostreams, it is faster, shorter, and does not depend on
-    the locale unless asked. C++23 adds `std::print`, which writes the result directly.
+13. **What's better about `std::format`?**
+    Compared with `printf`, it's type-safe: the format string is checked against the arguments
+    at compile time, and you can teach it about your own types by writing a `std::formatter`.
+    Compared with iostreams, it's shorter and faster, and it doesn't drag the locale in unless
+    you ask. C++23's `std::print` then writes the result straight out.
 
 14. **Which C++20 features matter most for low-latency code?**
-    - `std::span` and views: pass buffers without copies or allocations.
-    - `constinit` and `consteval`: move work to compile time, with no start-up cost.
-    - `[[likely]]` and `[[unlikely]]`: hints for laying out hot branches.
-    - `[[no_unique_address]]`: empty members such as allocators or policies take no space.
-    - `atomic::wait`, `notify_one` and `atomic_ref`: block without spinning, and use atomic
-      operations on plain data.
-    - `<bit>`: `popcount`, `countl_zero` and `bit_cast` compile to single instructions.
-    - Concepts: compile-time polymorphism with clear errors, instead of virtual calls.
+    The ones I'd mention:
+    - `std::span` and views, so you pass buffers around without copying or allocating.
+    - `constinit` and `consteval`, to do work at compile time instead of at start-up.
+    - `[[likely]]` and `[[unlikely]]`, to tell the compiler which branch is hot.
+    - `[[no_unique_address]]`, so empty members like allocators take no space.
+    - `atomic::wait` and `notify_one`, to block without spinning, and `atomic_ref`, for atomic
+      operations on ordinary data.
+    - `<bit>`, whose `popcount`, `countl_zero` and `bit_cast` turn into single instructions.
+    - Concepts, which let you use templates instead of virtual calls without awful error
+      messages.
 
 ---
 

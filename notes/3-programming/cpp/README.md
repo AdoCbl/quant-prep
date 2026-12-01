@@ -1069,128 +1069,138 @@ partial, so check before relying on any of them.
 
 ## 16. Interview questions
 
-Each answer gives the short version first, then the reasoning, then a likely follow-up where one
-is common.
-
 1. **What does `std::move` do?**
-    Nothing at run time. It is a cast to an rvalue reference, which lets overload resolution
-    pick the move constructor or move assignment, and those do the actual work. If the type has
-    no move operations, or the object is `const`, the copy is chosen silently. A moved-from
-    object is valid but in an unspecified state: you may assign to it or destroy it.
+    By itself, nothing. It's a cast to an rvalue reference. That cast lets the compiler pick the
+    move constructor or move assignment, and that's where the actual moving happens. If the
+    type has no move operations, or the object is `const`, you silently get a copy instead.
+    After a move, the source object is still valid, but you shouldn't rely on its value; you can
+    assign to it or let it be destroyed.
 
-    *Follow-up: should you write `return std::move(local);`?* No. It blocks copy elision, and
-    a plain `return local;` already moves when elision does not apply.
+    A common follow-up: should you write `return std::move(local);`? No. It stops the compiler
+    from eliding the copy, and a plain `return local;` already moves when elision doesn't
+    happen.
 
 2. **Why should move constructors be `noexcept`?**
-    Because `std::vector` moves its elements during reallocation only if the move cannot
-    throw. To keep the strong exception guarantee (if growing fails, the old contents are
-    untouched), it uses `std::move_if_noexcept`, which copies whenever the move might throw.
-    [Section 2](#2-value-categories-and-move-semantics) shows 1,023 copies turning into 1,023
-    moves once the constructor is marked `noexcept`. A defaulted move constructor is `noexcept`
-    automatically when every member's move is.
+    Because `std::vector` won't use your move constructor when it grows unless it's marked
+    `noexcept`. The vector promises that if growing fails, your old data is untouched. A move
+    that throws halfway would break that promise, so the vector copies instead. In
+    [section 2](#2-value-categories-and-move-semantics), adding `noexcept` turned 1,023 copies
+    into 1,023 moves. If you `= default` the move constructor, it's `noexcept` automatically
+    as long as all the members' moves are.
 
 3. **`unique_ptr` vs `shared_ptr`?**
-    - **`unique_ptr`:** one owner, move-only, the size of a raw pointer with the default
-      deleter, and no run-time cost.
-    - **`shared_ptr`:** shared ownership. It is two pointers wide (object and control block),
-      and every copy or destruction does an atomic increment or decrement.
+    `unique_ptr` has one owner. It can be moved but not copied, it's the same size as a raw
+    pointer, and it costs nothing at run time. `shared_ptr` lets several owners share an
+    object. It's twice the size, and every copy and every destruction does an atomic update of
+    the reference count.
 
-    Default to `unique_ptr`. Use `shared_ptr` only when the lifetime really is shared, and
-    `weak_ptr` to observe without owning or to break a reference cycle, which would otherwise
-    leak.
+    Start with `unique_ptr` and only switch when ownership really is shared. Reach for
+    `weak_ptr` when you need to look at an object without keeping it alive, or to break a
+    cycle of `shared_ptr`s that would otherwise never be freed.
 
-4. **What is a forwarding reference, and why `std::forward`?**
-    A `T&&` where `T` is deduced (a template parameter, or `auto&&`). It binds to both lvalues
-    and rvalues, because `T` is deduced as an lvalue reference for an lvalue. Inside the
-    function the parameter has a name, so it is an lvalue. `std::forward<T>(x)` turns it back
-    into an rvalue only if the caller passed one, so temporaries are moved and named objects
-    copied. This is perfect forwarding, used by `emplace_back` and `make_unique`.
+4. **What is a forwarding reference, and why do you need `std::forward`?**
+    It's a `T&&` where `T` is deduced, like in a template or with `auto&&`. Unlike a normal
+    rvalue reference, it binds to anything: if you pass an lvalue, `T` becomes an lvalue
+    reference. The catch is that inside the function the parameter has a name, so it's an
+    lvalue. `std::forward<T>(x)` turns it back into an rvalue only if the caller passed one. So
+    temporaries get moved and named objects get copied. That's how `emplace_back` and
+    `make_unique` pass their arguments through.
 
 5. **Why can a lambda capture be dangerous?**
-    `[&]` captures references, and `[=]` inside a member function captures `this`, which is a
-    pointer. If the lambda outlives those objects, it reads destroyed memory. This happens when
-    it is stored in a `std::function`, queued as a callback or run on another thread. The
-    result is undefined behaviour that often passes tests. Capture by value, move ownership in
-    with an init-capture (`[buf = std::move(buf)]`), and list captures explicitly.
+    `[&]` stores references, and `[=]` inside a member function quietly captures `this`, which
+    is a pointer. If the lambda runs after those objects are gone, it reads freed memory. That
+    happens when you store it in a `std::function`, queue it as a callback, or hand it to
+    another thread. Annoyingly, it often still passes tests.
+
+    The fix is to capture by value, move ownership in with an init-capture
+    (`[buf = std::move(buf)]`), and list captures explicitly so you can see what you're
+    keeping.
 
 6. **`constexpr` vs `consteval`?**
-    `constexpr` allows compile-time evaluation; `consteval` requires it. A `constexpr` call is
-    evaluated at compile time only when the result is needed as a constant, such as an array
-    size, a template argument, a `static_assert` or a `constexpr` variable. Otherwise it may
-    run at run time. To guarantee compile-time evaluation, store the result in a `constexpr` or
-    `constinit` variable, or make the function `consteval`.
+    `constexpr` means a function *can* run at compile time; `consteval` means it *must*. A
+    `constexpr` call only actually runs at compile time when the result is needed as a
+    constant, for example as an array size, a template argument, in a `static_assert` or to
+    initialise a `constexpr` variable. Otherwise the compiler may just call it at run time. If
+    you want to be sure, store the result in a `constexpr` or `constinit` variable, or make the
+    function `consteval`.
 
 7. **What problem do concepts solve?**
-    Without them, a template accepts any type and fails deep inside its body with a long
-    error. A concept states the requirements up front, for example
-    `template <std::floating_point T>`. A bad call then fails at the call site and names the
-    unmet requirement. Concepts also choose between overloads, replacing `enable_if` and tag
-    dispatch, and they document the interface.
+    Without concepts, a template accepts any type and only fails somewhere deep inside, with an
+    error that runs for pages. A concept puts the requirements up front, as in
+    `template <std::floating_point T>`. A bad call then fails right where you made it, and the
+    error names the requirement you missed. Concepts also replace the old `enable_if` tricks
+    for choosing between overloads, and they make the interface obvious to whoever reads it.
 
 8. **When would you use `std::variant` instead of virtual functions?**
-    When the set of types is closed and known at compile time, such as limit, market and stop
-    orders. The value is stored inline with no heap allocation, and `std::visit` forces every
-    type to be handled. Use virtual functions when the set is open (new types added by other
-    code or plugins) or the types are large.
+    When you know every type up front and the list won't grow, like limit, market and stop
+    orders. The variant stores the object inline with no heap allocation, and `std::visit`
+    won't compile unless you handle every case. Virtual functions are the better fit when
+    other code needs to add new types, like plugins, or when the objects are large.
 
-    *Follow-up: which is faster?* In [section 12](#12-performance-allocations-and-dispatch)
-    they were equal (215 ms vs 214 ms). Keeping one vector per type took 31 ms: data layout
-    mattered far more than the dispatch mechanism.
+    If they ask which is faster: in [section 12](#12-performance-allocations-and-dispatch) the
+    two came out the same (215 ms and 214 ms). What really helped was keeping one vector per
+    type, which took 31 ms. How the data is laid out mattered much more than how the call was
+    dispatched.
 
-9. **What are `memory_order_acquire` and `memory_order_release`?**
-    A pair for publishing data between threads. The writer fills the data, then does a release
-    store to a flag. The reader does an acquire load of the flag, and if it sees the new value
-    it is guaranteed to see every write made before the release. They are cheaper than the
-    default sequentially consistent ordering; on x86, plain loads and stores already have these
-    guarantees. A single-producer single-consumer queue needs exactly this. `relaxed` gives
-    atomicity only, which is enough for a counter.
+9. **What do `memory_order_acquire` and `memory_order_release` mean?**
+    They're how one thread safely hands data to another. The writer fills in the data and then
+    does a release store to a flag. The reader does an acquire load of that flag. If the reader
+    sees the new value, it's guaranteed to see everything the writer did before the store.
+
+    That's exactly what a single-producer single-consumer queue needs, and it's cheaper than the
+    default sequentially consistent ordering. On x86, ordinary loads and stores already behave
+    this way, so it's essentially free. If you only need the operation itself to be atomic, as
+    with a statistics counter, `relaxed` is enough.
 
 10. **What is false sharing and how do you fix it?**
-    Two threads write different variables that sit on the same cache line (64 bytes on x86,
-    128 on Apple silicon). The cache coherence protocol makes the line bounce between the
-    cores, so both slow down even though they share no data.
-    [Section 11](#11-concurrency-and-the-memory-model) measured 852 ms with false sharing
-    against 122 ms without. Fix it by aligning each thread's hot data to its own line
-    (`alignas(std::hardware_destructive_interference_size)`, or a fixed 64 or 128), or by
-    accumulating in a local variable and writing once at the end.
+    Two threads write to different variables that happen to sit on the same cache line (64
+    bytes on x86, 128 on Apple silicon). The caches have to keep the line consistent, so it
+    keeps bouncing between the two cores, and both threads slow down even though they never
+    touch each other's data. In [section 11](#11-concurrency-and-the-memory-model) it was 852 ms
+    against 122 ms with the counters apart.
 
-11. **How do you avoid allocations on a hot path?**
-    Allocate before the hot path, then reuse:
-    - `reserve` vectors and strings; clear and reuse buffers instead of creating new ones.
-    - Use object pools, arenas, or a `std::pmr` memory resource over a pre-allocated buffer.
-    - Prefer fixed-capacity types: `std::array`, and strings short enough for the small string
-      optimisation (22 characters in libc++).
+    Fix it by giving each thread's hot data its own cache line, with
+    `alignas(std::hardware_destructive_interference_size)` or just 64 or 128. Or have each
+    thread add up in a local variable and write the result once at the end.
+
+11. **How do you keep allocations off a hot path?**
+    Do the allocating before the hot path starts, then keep reusing it. In practice:
+    - `reserve` vectors and strings up front, and clear and reuse buffers instead of making new
+      ones.
+    - Use object pools, arenas, or a `std::pmr` memory resource on top of a pre-allocated
+      buffer.
+    - Prefer fixed-size types like `std::array`, and keep strings short enough for the small
+      string optimisation (22 characters in libc++).
     - Take parameters as `std::string_view` and `std::span`.
-    - Keep `std::function` with large captures, `make_shared` and exceptions out of the loop.
+    - Keep `std::function` with big captures, `make_shared` and exceptions out of the loop.
 
-    Then prove it by counting allocations, with a replaced `operator new` as in
-    [section 12](#12-performance-allocations-and-dispatch) or with a heap profiler.
+    Then check it. Count allocations with a replacement `operator new`, as in
+    [section 12](#12-performance-allocations-and-dispatch), or run a heap profiler.
 
-12. **Name three kinds of undefined behaviour and how you catch them.**
-    - Signed integer overflow, over-long shifts and misaligned access: UndefinedBehaviorSanitizer
-      (`-fsanitize=undefined`).
-    - Use after free, out-of-bounds access and double free: AddressSanitizer
-      (`-fsanitize=address`).
-    - Data races: ThreadSanitizer (`-fsanitize=thread`).
+12. **Name three kinds of undefined behaviour and how you'd catch them.**
+    Signed integer overflow is one; UndefinedBehaviorSanitizer (`-fsanitize=undefined`) finds
+    it, along with bad shifts and misaligned access. Use-after-free and out-of-bounds access
+    are another; AddressSanitizer (`-fsanitize=address`) catches those. Data races are the
+    third, and ThreadSanitizer (`-fsanitize=thread`) is the tool. I'd run sanitizer builds in
+    continuous integration, along with `-Wall -Wextra` and some fuzzing.
 
-    Run sanitizer builds in continuous integration, alongside `-Wall -Wextra` and fuzzing.
-
-    *Follow-up: why does undefined behaviour matter if the code seems to work?* The compiler
-    assumes it never happens, so it may delete checks or reorder code in ways that surface only
-    at a different optimisation level or compiler version.
+    If they ask why it matters when the code seems to work: the compiler is allowed to assume
+    undefined behaviour never happens. It can delete your checks on that basis, and the bug can
+    then show up only with a different optimisation level or compiler version.
 
 13. **`emplace_back` vs `push_back`?**
-    `emplace_back` builds the element in place from constructor arguments, which avoids a
-    temporary. With an already-built object both do the same move or copy. One catch:
-    `emplace_back` can call `explicit` constructors, so a call like `v.emplace_back(10)` on a
-    `vector<vector<int>>` quietly creates a vector of ten zeros.
+    `emplace_back` takes constructor arguments and builds the element directly inside the
+    vector, so there's no temporary. If you already have the object, the two do the same thing.
+    One gotcha: `emplace_back` will call `explicit` constructors. On a
+    `vector<vector<int>>`, `v.emplace_back(10)` compiles and quietly adds a vector of ten zeros,
+    where `push_back(10)` would have been a compile error.
 
 14. **When would you return `std::optional` or `std::expected` instead of throwing?**
-    `std::optional<T>` means "a value or nothing", for example a lookup that may miss.
-    `std::expected<T, E>` (C++23) means "a value or an error saying why". Both make failure
-    part of the return type, so the caller must handle it, and both cost nothing like a throw.
-    Use them when failure is a normal outcome or the path is latency-sensitive. Keep exceptions
-    for rare errors that the code nearby cannot handle.
+    When failing is a normal outcome, not a surprise. `std::optional<T>` says "there might not
+    be a value", like a lookup that misses. `std::expected<T, E>` (C++23) says "here's the value,
+    or here's why it failed". Either way the failure is part of the return type, so the caller
+    can't ignore it, and there's none of the cost of a throw. I keep exceptions for genuinely
+    rare errors that the code close by can't do anything about.
 
 ---
 

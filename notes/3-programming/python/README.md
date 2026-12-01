@@ -472,82 +472,80 @@ row_means = prices.mean(axis=1, keepdims=True)   # (252, 1), keeps the dimension
 
 ## 11. Interview questions with short answers
 
-Each answer gives the short version first, then the reasoning, then a likely follow-up where one
-is common.
-
-1. **What does the GIL prevent, and how do you get parallel speed anyway?**
-    The GIL (global interpreter lock) lets only one thread run Python bytecode at a time, so
-    threads do not speed up pure-Python computation. The options:
-    - processes (`multiprocessing`, `ProcessPoolExecutor`) for pure-Python computation;
-    - threads or `asyncio` for work that mostly waits on the network or disk, because the lock
-      is released while waiting;
-    - NumPy, Numba or C extensions, which release the lock inside compiled loops;
-    - the free-threaded build (3.13 and later), which has no GIL.
+1. **What does the GIL stop you doing, and how do you get parallel speed anyway?**
+    The GIL (global interpreter lock) means only one thread runs Python bytecode at a time, so
+    threads won't speed up pure-Python number crunching. For that, use processes
+    (`ProcessPoolExecutor`). Threads and `asyncio` are still fine for work that mostly waits on
+    the network or disk, because the lock is released while waiting. NumPy, Numba and C
+    extensions release it inside their compiled loops, so heavy numeric work runs in parallel
+    anyway. Python 3.13 and later also have a free-threaded build with no GIL at all.
 
 2. **Why is `def f(x=[])` a bug?**
-    Default values are evaluated once, when the function is defined, so every call shares the
-    same list and changes pile up across calls. Write `def f(x=None)`, then
-    `if x is None: x = []` inside.
+    The default list is created once, when the function is defined, not on every call. So every
+    call shares the same list, and anything you append keeps piling up. Use `x=None` and create
+    the list inside: `if x is None: x = []`.
 
 3. **List vs tuple?**
-    A list is mutable and is meant for a collection that changes. A tuple is immutable, is
-    hashable if its contents are (so it can be a dict key), is slightly smaller and faster to
-    create, and signals a fixed record. For a record with named fields, use a `NamedTuple` or
-    a frozen dataclass.
+    Use a list for a collection that changes and a tuple for a fixed record. Tuples can't be
+    changed, so if everything inside them is hashable they can be dict keys. They're also a bit
+    smaller and quicker to create. For a record with named fields, I'd go one step further and
+    use a `NamedTuple` or a frozen dataclass.
 
 4. **How does a dict work, and what can be a key?**
-    It is a hash table: the key's hash picks a slot, giving O(1) lookups on average. Keys must
-    be hashable, and objects that are equal must have equal hashes. So immutable built-ins
-    (`int`, `str`, tuples of hashables) can be keys, but `list`, `dict` and `set` cannot.
-    Since 3.7, dicts keep insertion order.
+    It's a hash table: the key's hash tells it which slot to look in, so lookups are O(1) on
+    average. A key has to be hashable, and two keys that are equal must have the same hash. So
+    `int`, `str` and tuples of hashable things work, but `list`, `dict` and `set` don't. Since
+    Python 3.7, dicts also remember insertion order.
 
 5. **Generator vs list?**
-    A generator produces values on demand: constant memory, possibly infinite, but it can be
-    consumed only once. A list stores every value: O(n) memory, but you can index it, take its
-    length and iterate it many times. Use a generator to stream large data, and a list when you
-    need the values more than once.
+    A generator hands out values one at a time as you ask for them. It uses almost no memory
+    and can even be infinite, but you can only go through it once. A list holds everything at
+    once, so it costs memory, but you can index it, take its length and loop over it as often as
+    you like. Generators are for streaming through big data; lists are for when you need the
+    values again.
 
 6. **`__getattr__` vs `__getattribute__`?**
-    `__getattr__` runs only when normal attribute lookup fails, so it suits fallbacks and
-    proxies. `__getattribute__` runs on every attribute access. Overriding it is easy to get
-    wrong: accessing `self.anything` inside it calls it again and recurses forever, so it must
-    call `object.__getattribute__(self, name)`.
+    `__getattr__` only runs when normal attribute lookup fails, so it's handy for fallbacks and
+    proxies. `__getattribute__` runs on *every* attribute access, which makes it easy to shoot
+    yourself in the foot. Touching `self.anything` inside it calls it again and recurses
+    forever, so you have to go through `object.__getattribute__(self, name)`.
 
 7. **What does `super()` actually call?**
-    The next class in the method resolution order of the object's class, which is not
-    necessarily the direct parent. With multiple inheritance this is what makes cooperative
-    `__init__` chains work: each class calls `super().__init__()`, and every class in the
-    hierarchy runs exactly once.
+    The next class in the method resolution order of the object's actual class, which isn't
+    always the direct parent. With multiple inheritance, that's what makes `__init__` chains
+    work: every class calls `super().__init__()`, and each class in the hierarchy runs exactly
+    once.
 
 8. **How would you speed up a slow backtest loop?**
-    1. Profile first (`cProfile`, `py-spy`) to find the real hot spot.
-    2. Vectorise with NumPy or pandas when the computation does not depend on the path.
-    3. If it is path-dependent (positions depend on earlier decisions), compile the loop with
-       Numba.
-    4. Check data types (`float64` rather than `object`), avoid copies and `.apply` inside
-       the loop, and precompute anything that does not change.
+    Profile it first with `cProfile` or `py-spy`, because the slow part is often not where you'd
+    guess. If the calculation doesn't depend on what happened earlier in the loop, vectorise it
+    with NumPy or pandas. If it does, for example because positions depend on earlier trades,
+    compile the loop with Numba. Also check the boring stuff: `float64` columns rather than
+    `object`, no `.apply` or copying inside the loop, and anything that doesn't change worked out
+    once beforehand.
 
 9. **Is `a[a > 0]` a view or a copy?**
-    A copy. Boolean masks and integer-list indexing always copy, because the selected elements
-    are not evenly spaced in memory. Basic slices such as `a[1:5]` or `a[::2]` give views. So
-    `a[a > 0] = 0` writes to `a`, but `b = a[a > 0]; b[:] = 0` does not.
+    A copy. Boolean masks and lists of indexes always copy, because the picked elements aren't
+    evenly spaced in memory. Plain slices like `a[1:5]` or `a[::2]` are views. That's why
+    `a[a > 0] = 0` does change `a`, but `b = a[a > 0]; b[:] = 0` doesn't.
 
 10. **Write an LRU (least recently used) cache.**
-    Use `OrderedDict`. On `get`, call `move_to_end(key)`. On `put`, insert and `move_to_end`,
-    then if over capacity, `popitem(last=False)` to drop the oldest. Both are O(1). For caching
-    a function, just use `functools.lru_cache`. The from-scratch version is in
-    [section 12](#12-classic-implementations-with-code).
+    `OrderedDict` does most of the work. On `get`, call `move_to_end(key)`. On `put`, insert,
+    `move_to_end`, and if you're over capacity, `popitem(last=False)` throws out the oldest. Both
+    are O(1). If you just want to cache a function, use `functools.lru_cache`. There's a
+    from-scratch version in [section 12](#12-classic-implementations-with-code).
 
-11. **What happens when you `import` a module twice?**
-    Its code runs only the first time. The module object is cached in `sys.modules`, and later
-    imports return that same object. Use `importlib.reload` to run it again.
+11. **What happens if you `import` a module twice?**
+    Its code only runs the first time. Python caches the module in `sys.modules`, and every
+    later import gets that same object back. If you really want it to run again, use
+    `importlib.reload`.
 
 12. **How do you avoid look-ahead bias in pandas?**
-    Make every feature use only data available before the decision time:
-    - `shift(1)` signals so that today's trade uses yesterday's value;
-    - `merge_asof(..., direction="backward")` to join the latest earlier record;
-    - rolling windows that end at the current row, and no centred windows;
-    - assert that each feature's timestamp is earlier than its target's.
+    Make sure every feature only uses data you would have had at the time of the decision. In
+    practice that means `shift(1)` on signals so today's trade uses yesterday's value, and
+    `merge_asof(..., direction="backward")` when joining in other data. Use rolling windows that
+    end at the current row, never centred ones. I also add an assert that every feature's
+    timestamp is earlier than its target's, because this bug is very easy to miss.
 
 ---
 

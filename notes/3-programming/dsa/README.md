@@ -868,96 +868,97 @@ The order book above only tracks the top of book. A full book with queues per pr
 
 ## 11. Interview questions
 
-Each answer gives the approach first, then why it works and its cost, then a likely follow-up
-where one is common.
+1. **Find the duplicate in an array of n + 1 numbers between 1 and n, using O(1) extra memory.**
+    Think of the array as a linked list, where index `i` points to index `a[i]`. There are n + 1
+    positions but only n possible values, so two positions point to the same place. That
+    creates a cycle, and the node where the cycle starts is the duplicate.
 
-1. **Find the duplicate in an array of n + 1 numbers in the range 1..n, using O(1) extra memory.**
-    Treat the array as a linked list where index `i` points to index `a[i]`. Two indexes hold
-    the same value, so two arrows enter one node, which creates a cycle whose entry is the
-    duplicate. Find it with Floyd's tortoise and hare:
-    1. A slow pointer moves one step at a time and a fast pointer two, until they meet inside
-       the cycle.
-    2. Restart one pointer at the start and move both one step at a time. They meet at the
-       cycle entry, which is the duplicate.
+    Then use Floyd's tortoise and hare. Move a slow pointer one step at a time and a fast one two
+    steps until they meet. Put one pointer back at the start and move both one step at a time;
+    where they meet is the duplicate. It's O(n) time, O(1) memory, and the array isn't changed.
 
-    O(n) time, O(1) memory, and the array is not modified.
+    If you're allowed to change the array, there's a simpler way. For each value `x`, flip the
+    sign of `a[abs(x)]`; the first time you find that slot already negative, `x` is the
+    duplicate.
 
-    *Follow-up: what if you may modify the array?* Mark each value seen by negating
-    `a[abs(x)]`; the first value whose slot is already negative is the duplicate.
+2. **Why can't a comparison sort beat O(n log n)?**
+    There are n! possible orders the input could be in, and the sort has to tell them all apart.
+    Each comparison is a yes/no answer, so it needs at least log₂(n!) comparisons, which works
+    out to about n log₂ n. Counting sort and radix sort get around this by not comparing at all,
+    but they need small integer keys or keys of fixed width.
 
-2. **Why can't sorting by comparisons beat O(n log n)?**
-    A comparison sort must tell apart all n! possible orderings of the input, and each
-    comparison has only two outcomes. So it needs at least log₂(n!) ≈ n log₂ n comparisons in
-    the worst case. Counting sort and radix sort beat this because they do not compare; they
-    need small integer keys or fixed-width keys.
+3. **How do you detect a cycle in a linked list?**
+    Floyd's algorithm again: a slow pointer moves one step and a fast one moves two. If the fast
+    one hits the end, there's no cycle. If they ever meet, there is one. That's O(1) memory,
+    where keeping a set of visited nodes would take O(n).
 
-3. **Detect a cycle in a linked list.**
-    Floyd's algorithm: move a slow pointer one step and a fast pointer two. If the fast pointer
-    reaches the end, there is no cycle; if it meets the slow pointer, there is one. O(n) time
-    and O(1) memory, against O(n) memory for a set of visited nodes.
+    Usually the next question is where the cycle starts. After they meet, put one pointer back
+    at the head and move both one step at a time. They'll meet at the start of the cycle.
 
-    *Follow-up: where does the cycle start?* After they meet, move one pointer back to the
-    head and step both one at a time; they meet at the start of the cycle.
+4. **How do you find the k-th smallest element without sorting?**
+    Quickselect. Partition around a random pivot like in quicksort, but only keep going on the
+    side that contains position k. On average that's n + n/2 + n/4 + … ≈ 2n of work, so O(n),
+    although very unlucky pivots can make it O(n²). The other option is a max-heap of size k:
+    O(n log k) time and O(k) memory, and it works on a stream where you can't hold everything in
+    memory.
 
-4. **Find the k-th smallest element without sorting.**
-    Quickselect: partition around a random pivot, then continue only into the side that holds
-    position k. The expected work is n + n/2 + n/4 + … ≈ 2n, so O(n) on average, and O(n²) in
-    the worst case with consistently bad pivots. A max-heap of size k gives O(n log k), uses
-    only O(k) memory, and works on a stream.
-
-5. **For "subarray with sum k", when do you use a sliding window, and when prefix sums?**
-    A sliding window works only if extending the window can never decrease the sum, which
-    means all numbers are non-negative. With negative numbers, use prefix sums and a hash map:
-    for each running sum `s`, the number of subarrays ending here with sum k is the number of
-    earlier prefixes equal to `s − k`. Both are O(n). See
+5. **For "subarray with sum k", when do you use a sliding window and when prefix sums?**
+    A sliding window only works if making the window bigger can never shrink the sum, so every
+    number has to be non-negative. Once negatives are allowed, use prefix sums with a hash map.
+    As you go, keep a running total `s`; every earlier prefix equal to `s − k` marks a subarray
+    ending here that sums to k. Both approaches are O(n). See
     [section 4](#4-arrays-two-pointers-sliding-window-prefix-sums).
 
-6. **How would you track the median of a stream of prices?**
-    Two heaps: a max-heap for the lower half and a min-heap for the upper half, with sizes
-    differing by at most one. The median is the top of the larger heap, or the mean of the two
-    tops when they are equal in size. O(log n) per price and O(1) to read.
+6. **How would you keep track of the median of a stream of prices?**
+    Use two heaps: a max-heap for the lower half and a min-heap for the upper half, and keep
+    their sizes within one of each other. The median is the top of the bigger heap, or the
+    average of the two tops if they're the same size. Each new price is O(log n), and reading
+    the median is O(1).
 
-    *Follow-up: what about a median over the last w prices only?* Deleting an old price from
-    a heap is expensive, so use a sorted container (`SortedList` from the `sortedcontainers` package in Python, `std::multiset` in C++)
-    for O(log w) per update.
+    If they ask for the median of only the last w prices: removing an old price from a heap is
+    awkward, so switch to a sorted container (`SortedList` from the `sortedcontainers` package
+    in Python, `std::multiset` in C++). Each update is then O(log w).
 
-7. **What is a hash map's worst case, and how is it avoided?**
-    If many keys land in the same slot, lookups degrade from O(1) to O(n). Defences: a good hash
-    function with a random seed (Python randomises string hashes per process), resizing before
-    the table gets too full (Python grows dicts at 2/3 full), and in Java a balanced tree in
-    place of any long bucket.
+7. **What's the worst case for a hash map, and how do you avoid it?**
+    If lots of keys land in the same slot, every lookup has to wade through them, and O(1)
+    becomes O(n). The defences are a good hash function with a random seed (Python randomises
+    string hashes every run), resizing before the table gets too full (Python's dicts grow at
+    two-thirds full), and, in Java's case, switching a long bucket over to a balanced tree.
 
-8. **Given ticks for many symbols, return the k symbols with the most volume.**
-    One pass with a hash map from symbol to total volume, O(n). Then `heapq.nlargest(k, …)`,
-    O(m log k) for m symbols. If the data does not fit in memory, hash each symbol to one of
-    several files so that all ticks for a symbol land in the same file, solve each file
-    separately, and merge the per-file top-k lists.
+8. **Given ticks for lots of symbols, return the k symbols with the most volume.**
+    One pass with a dictionary from symbol to total volume, which is O(n). Then
+    `heapq.nlargest(k, …)`, which is O(m log k) for m symbols.
+
+    If it doesn't fit in memory, split the work: hash each symbol to one of several files so that
+    all of a symbol's ticks end up in the same file. Solve each file on its own, then merge the
+    top-k lists.
 
 9. **When is recursion a bad idea in Python?**
-    When the depth can exceed about 1,000, Python's default recursion limit. Raising the limit
-    risks crashing the interpreter, and each call is slow anyway. Convert depth-first searches
-    to an explicit stack, and dynamic programming to a bottom-up table.
+    When it can go more than about 1,000 calls deep, which is Python's default limit. You can
+    raise the limit, but then you risk crashing the interpreter itself, and function calls in
+    Python are slow anyway. Turn a deep depth-first search into a loop with an explicit stack,
+    and turn recursive dynamic programming into a table you fill bottom-up.
 
 10. **Design an LRU (least recently used) cache.**
-    A hash map from key to node, plus a doubly linked list ordered by use. `get` moves the
-    node to the front. `put` inserts at the front and, when the cache is full, removes the node
-    at the back. Both are O(1). Code is in
+    Pair a hash map from key to node with a doubly linked list kept in order of use. On `get`,
+    move the node to the front. On `put`, add it at the front, and if the cache is full, drop
+    the node at the back. Both operations are O(1). The code is in
     [Python section 12](../python/README.md#12-classic-implementations-with-code).
 
-11. **How do you avoid off-by-one errors in binary search?**
-    Fix one convention and keep it: a half-open interval `[lo, hi)`, loop while `lo < hi`,
-    `mid = lo + (hi − lo) // 2`, then set `lo = mid + 1` or `hi = mid`. State the invariant
-    (everything before `lo` fails the test, everything from `hi` on passes it) and the loop ends
-    at the first passing index. The same template solves "binary search on the answer" problems
+11. **How do you avoid off-by-one bugs in binary search?**
+    Pick one style and always use it. Mine is a half-open range `[lo, hi)`: loop while
+    `lo < hi`, set `mid = lo + (hi − lo) // 2`, then either `lo = mid + 1` or `hi = mid`. Keep the
+    invariant in your head: everything before `lo` fails the test, everything from `hi` on
+    passes. When the loop ends, `lo` is the first index that passes. The same template handles
+    "binary search on the answer" problems
     ([section 7](#7-intervals-and-binary-search-on-the-answer)).
 
 12. **When do you use BFS, DFS or Dijkstra?**
-    - **BFS (breadth-first search):** shortest paths when every edge has the same cost, and
-      level-by-level processing.
-    - **DFS (depth-first search):** connectivity, cycle detection, topological order and
-      backtracking.
-    - **Dijkstra:** shortest paths with non-negative edge weights, O((V + E) log V) with a heap.
-      With negative weights, use Bellman-Ford.
+    Breadth-first search (BFS) gives you shortest paths when every edge costs the same, and it
+    naturally works level by level. Depth-first search (DFS) is for connectivity, finding cycles,
+    topological order and backtracking. Once edges have different non-negative weights, use
+    Dijkstra with a heap, which is O((V + E) log V). If weights can be negative, Dijkstra breaks
+    and you need Bellman-Ford.
 
 ---
 

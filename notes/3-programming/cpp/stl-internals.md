@@ -385,112 +385,123 @@ bugs that sanitizers alone can miss.
 
 ## 15. Interview questions
 
-Each answer gives the short version first, then the reasoning, then a likely follow-up where one
-is common.
+1. **How does `vector::push_back` stay O(1) on average?**
+    When the vector is full, it allocates a bigger block, several times larger (×2 in libstdc++
+    and libc++, ×1.5 in MSVC), moves everything across and frees the old block. Because the size
+    multiplies each time, the copying adds up to 1 + 2 + 4 + … which is less than 2n over n
+    pushes. Spread over all the pushes, that's constant per push.
 
-1. **How does `vector::push_back` stay amortised O(1)?**
-    Capacity grows geometrically. When the vector is full it allocates `capacity × factor`
-    (×2 in libstdc++ and libc++, ×1.5 in MSVC), moves the elements across and frees the old
-    block. With doubling, the total copying over n pushes is 1 + 2 + 4 + … < 2n, so each push
-    costs O(1) on average.
+    If they ask why not grow by a fixed amount: then the copying adds up to about n²/(2k), so
+    each push costs O(n) on average.
 
-    *Follow-up: why not grow by a fixed amount k?* The total copying becomes about n²/(2k),
-    which is O(n) per push.
+2. **Why does my vector copy elements instead of moving them when it grows?**
+    Your move constructor isn't `noexcept`. The vector promises that if growing fails, the old
+    data is untouched. It can't keep that promise if a move might throw halfway through, so it
+    plays safe and copies. Mark the move constructor `noexcept`, or just `= default` it. You can
+    check with `static_assert(std::is_nothrow_move_constructible_v<T>)`.
 
-2. **Why does a `vector` of my type copy instead of move when it grows?**
-    The move constructor is not `noexcept`. To keep the strong exception guarantee, the vector
-    moves elements with `std::move_if_noexcept`, which copies whenever the move might throw.
-    Mark the move constructor `noexcept`, or default it. You can check with
-    `static_assert(std::is_nothrow_move_constructible_v<T>)`.
+3. **What's the small string optimisation?**
+    Short strings are stored inside the `string` object itself instead of on the heap, so they
+    never allocate. In libstdc++ and MSVC that's up to 15 characters in a 32-byte object; in
+    libc++ it's 22 characters in 24 bytes.
 
-3. **What is the small string optimisation, and how big is the inline buffer?**
-    Short strings are stored inside the `string` object itself, so they need no heap
-    allocation. The buffer holds 15 characters in libstdc++ and MSVC (32-byte object) and 22 in
-    libc++ (24-byte object).
+    Two things follow from that. Moving a short string copies its characters rather than just
+    taking a pointer. And a pointer or `string_view` into a short string dangles if the string
+    itself moves.
 
-    *Follow-up: what does it change?* Moving a short string copies its bytes instead of
-    stealing a pointer. A `string_view` or pointer into a short string dangles if the string
-    moves.
+4. **How is `std::deque` built?**
+    It's a small array of pointers to fixed-size blocks: 512 bytes per block in libstdc++, 4,096
+    in libc++, and a tiny 16 bytes in MSVC. To find element `i` you work out which block it's in
+    and then the offset, so indexing is still O(1). Growing at either end just adds a block, so
+    existing elements never move and references to them stay valid (iterators don't).
 
-4. **How is `std::deque` implemented, and what does that buy?**
-    A small array (the "map") of pointers to fixed-size blocks: 512 bytes in libstdc++, 4,096
-    bytes in libc++, and only 16 bytes in MSVC. Indexing is O(1): find the block, then the
-    offset. Growing at either end adds a block, so existing elements never move, and references
-    to them stay valid (iterators do not). The costs are extra indirection on every access and,
-    with MSVC, roughly one allocation per element.
+    You pay for it with an extra indirection on every access. With MSVC's tiny blocks you also
+    end up with roughly one allocation per element.
 
-5. **Why is `std::map` a red-black tree, and what does a node cost?**
-    A red-black tree stays balanced (height at most about 2 log₂ n), so lookup, insert and
-    erase are O(log n) in the worst case. Rebalancing needs at most two rotations per insert
-    and three per erase, and nodes never move, so iterators stay valid. Each element is a
-    separate allocation that holds a colour, three pointers (parent, left, right) and the
-    key-value pair: about 32 bytes of overhead plus the allocator's own. Walking the tree means
-    a cache miss at almost every level.
+5. **Why is `std::map` a red-black tree, and what does each node cost?**
+    A red-black tree stays roughly balanced, at most about twice the ideal height, so lookup,
+    insert and erase are all O(log n) even in the worst case. Rebalancing is cheap: at most two
+    rotations for an insert and three for an erase. Nodes never move, so iterators stay valid.
 
-6. **Why is `std::unordered_map` slower than many third-party hash maps?**
-    The standard requires that references stay valid when the table rehashes, and it exposes
-    buckets through its interface. Together these force separate chaining, with one heap node
-    per element. A lookup hashes the key, reads the bucket, follows a pointer to the node and
-    then compares keys: usually two or more cache misses. Open-addressing tables store elements
-    in one flat array, so a lookup usually costs one miss.
+    The cost is memory and cache misses. Every element is its own allocation, carrying a colour
+    and three pointers (parent, left, right) on top of the key and value. That's around 32 bytes
+    of overhead plus whatever the allocator adds, and walking down the tree tends to miss the
+    cache at nearly every level.
 
-7. **When does an `unordered_map` rehash, and what does it invalidate?**
-    When size divided by bucket count would exceed `max_load_factor`, which defaults to 1.0. The
-    bucket count then roughly doubles (to a prime in libstdc++ and libc++) and every element is
-    relinked. All iterators are invalidated. References and pointers to elements stay valid,
-    because the nodes themselves do not move. Call `reserve(n)` up front to avoid rehashing.
+6. **Why is `std::unordered_map` slower than most third-party hash maps?**
+    The standard makes two promises that box it in. References to elements have to stay valid
+    when the table rehashes, and the buckets are part of its public interface. Together these
+    pretty much force a linked list per bucket, with each element in its own heap node. So a
+    lookup goes hash, then bucket, then a pointer to the node, then a key comparison, which is
+    usually two or more cache misses.
 
-8. **What algorithm is `std::sort`?**
-    Introsort. It starts as quicksort (fast on average), switches to heapsort if recursion gets
-    too deep (which guarantees O(n log n)), and finishes small ranges of about 16 elements with
-    insertion sort. It is not stable. `stable_sort` is a merge sort: O(n log n) with a buffer,
-    O(n log² n) without one. `partial_sort` uses a heap, and `nth_element` uses introselect.
+    Tables that use open addressing keep the elements in one flat array instead, so a lookup is
+    usually a single cache miss.
+
+7. **When does an `unordered_map` rehash, and what does that invalidate?**
+    When adding an element would push the size over bucket count × `max_load_factor`, which is
+    1.0 by default. The bucket count roughly doubles (rounded to a prime in libstdc++ and libc++)
+    and every element gets relinked into its new bucket. All iterators become invalid, but
+    references and pointers to elements are still fine, because the nodes themselves don't move.
+    If you know the size in advance, `reserve(n)` and it won't need to rehash.
+
+8. **What algorithm does `std::sort` use?**
+    Introsort. It starts as quicksort, which is fast in practice. If the recursion goes too deep,
+    which is the sign of bad pivots, it switches to heapsort, so the worst case stays
+    O(n log n). Small pieces, around 16 elements, are finished off with insertion sort. It isn't
+    stable. If you need stability, `stable_sort` is a merge sort, O(n log n) when it can get a
+    buffer and O(n log² n) without one.
 
 9. **`make_shared` vs `shared_ptr<T>(new T)`?**
-    `make_shared` puts the object and its control block in one allocation: one `malloc`
-    instead of two, and better locality. The catch is that the memory is freed only when the
-    last `weak_ptr` is gone, even though the object is destroyed when the last `shared_ptr` is.
-    That matters for large objects with long-lived weak pointers. `make_shared` also cannot take
-    a custom deleter.
+    `make_shared` puts the object and its control block in one allocation instead of two, so
+    it's faster and the two sit next to each other in memory. The downside is that the memory
+    can't be freed until the last `weak_ptr` is gone too. The object is destroyed when the last
+    `shared_ptr` goes, but its memory hangs around. That matters if the object is big and weak
+    pointers live a long time. You also can't give `make_shared` a custom deleter.
 
 10. **Is `shared_ptr` thread-safe?**
-    The reference count is: copying and destroying different `shared_ptr`s to the same object
-    from different threads is safe. The object it points to is not protected, and neither is a
-    single `shared_ptr` variable that two threads both write. For that, use a mutex or
-    C++20's `std::atomic<std::shared_ptr<T>>`, which is not yet in Apple's libc++.
+    The reference count is. Different threads can copy and destroy their own `shared_ptr`s to
+    the same object without any locking. But nothing protects the object itself, and nothing
+    protects a single `shared_ptr` variable that two threads both write to. For that you need a
+    mutex, or C++20's `std::atomic<std::shared_ptr<T>>`, which Apple's libc++ doesn't have yet.
 
-11. **How does `std::function` store a lambda?**
-    Through type erasure. A small callable is stored in a buffer inside the object (in libc++,
-    a 24-byte buffer in a 32-byte `std::function`). A larger one goes on the heap. Calls go
-    through a function pointer, so they cannot be inlined, which is why templates or
-    `auto` parameters are faster on hot paths. `std::function` also requires a copyable
-    callable. C++23's `std::move_only_function` lifts that requirement.
+11. **How does `std::function` hold a lambda?**
+    It hides the real type behind a common interface (type erasure). Small callables are stored
+    in a buffer inside the object; in libc++ that's 24 bytes inside a 32-byte `std::function`.
+    Bigger ones go on the heap. Every call goes through a function pointer, so the compiler
+    can't inline it. That's why a template or an `auto` parameter is faster in a hot loop.
+
+    It also only accepts callables that can be copied. C++23 adds `std::move_only_function` for
+    the ones that can't.
 
 12. **What does `std::remove_if` actually do?**
-    It moves the elements to keep to the front and returns an iterator to the new logical end.
-    The container's size does not change, because algorithms work on iterators and cannot
-    erase. Finish with `erase` (the erase-remove idiom), or use C++20's
-    `std::erase_if(container, predicate)`, which does both.
+    Less than its name suggests. It shuffles the elements you want to keep to the front and
+    returns an iterator to where the kept part ends. The container is still the same size,
+    because algorithms only see iterators and have no way to erase. You finish the job with
+    `erase` (the "erase-remove idiom"), or in C++20 just call
+    `std::erase_if(container, predicate)`.
 
 13. **Why can't `std::sort` sort a `std::list`?**
-    `std::sort` needs random-access iterators, and list iterators can only step one node at a
-    time. Use the member `list::sort`. It is a stable merge sort that relinks nodes instead of
-    moving elements, so iterators and references stay valid.
+    `std::sort` needs to jump to any position, and a list can only step one node at a time. Use
+    the member function `list::sort` instead. It's a stable merge sort that relinks the nodes
+    rather than moving the elements, so iterators and references stay valid.
 
 14. **How would you keep `malloc` off a hot path while still using standard containers?**
-    Do all allocation before the hot path starts:
-    - `reserve` capacity up front.
-    - Give `std::pmr` containers a `monotonic_buffer_resource` over a pre-allocated buffer.
+    Do the allocating before the hot path starts:
+    - `reserve` everything up front.
+    - Use `std::pmr` containers on a `monotonic_buffer_resource` over a buffer you allocated
+      earlier.
     - Prefer `std::array`, `flat_map` or fixed-capacity containers.
     - Reuse objects and buffers instead of creating new ones.
 
-    Then verify with an allocation counter or a heap profiler.
+    Then confirm it with an allocation counter or a heap profiler, because it's easy to miss
+    one.
 
-15. **What is odd about `std::vector<bool>`?**
-    It packs each element into one bit, so `operator[]` returns a proxy object instead of a
-    `bool&`. You cannot take the address of an element, `auto x = v[i]` gives the proxy rather
-    than a copy, and concurrent writes to different elements can race because they share a
-    byte. Use `std::vector<char>`, `std::bitset` or `boost::dynamic_bitset` when that matters.
+15. **What's strange about `std::vector<bool>`?**
+    It stores each element as a single bit, so `operator[]` can't return a real `bool&`; it
+    returns a proxy object. You can't take an element's address, `auto x = v[i]` gives you the
+    proxy rather than a copy, and two threads writing different elements can race because they
+    share a byte. If any of that bites, use `std::vector<char>` or `std::bitset`.
 
 ---
 

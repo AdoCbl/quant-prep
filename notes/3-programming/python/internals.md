@@ -656,76 +656,78 @@ CacheInfo(hits=1, misses=4, maxsize=2, currsize=2)
 
 ## 12. Interview questions
 
-Each answer gives the short version first, then the reasoning, then a likely follow-up where one
-is common.
-
-1. **Why is `list.append` amortised O(1)?**
-    When the list is full, CPython allocates about 1.125 × the new size plus a small constant
-    and copies the pointers across. Because growth is proportional to size, the copies form a
-    geometric series totalling O(n) over n appends, so O(1) per append on average.
+1. **Why is `list.append` O(1) on average?**
+    When the list runs out of room, CPython allocates about 12.5% more than it needs, plus a few
+    spare slots, and copies the pointers over. Because the extra room grows with the list, the
+    copies happen less and less often, and over n appends they add up to O(n). That works out to
+    O(1) per append.
 
 2. **Why are dict lookups O(1) on average but O(n) in the worst case?**
-    The hash picks a slot directly, and the table resizes at 2/3 full, so probes are short on
-    average. If many keys collide, probing visits many slots, up to n. String hashes are
-    randomised per process so that nobody can craft colliding keys on purpose.
+    The hash takes you straight to a slot, and the dict resizes once it's two-thirds full, so
+    you normally find the key within a probe or two. If lots of keys collide, you end up probing
+    slot after slot, and in the worst case that's all n. String hashes are randomised every run,
+    so nobody can deliberately feed in colliding keys.
 
-3. **Why do dicts preserve insertion order?**
-    Since 3.6 the dict has two parts: a dense array of entries (hash, key, value) in insertion
-    order, and a small sparse index table that maps hash slots to positions in that array.
-    Iteration walks the dense array, so it follows insertion order. The layout also uses about
-    a third less memory.
+3. **Why do dicts keep insertion order?**
+    It's a side effect of how they're laid out since 3.6. Entries go into a compact array in the
+    order you add them, and a separate small table maps hash slots to positions in that array.
+    Iterating just walks the compact array, so you get insertion order for free. The layout also
+    uses about a third less memory.
 
-4. **What happens if you change a key after inserting it?**
-    Its hash changes, so lookups probe the wrong slot and the entry becomes unreachable, even
-    though it is still in the dict. That is why the mutable built-ins (`list`, `dict`, `set`)
-    are unhashable. A custom class used as a key must hash only fields that never change.
+4. **What happens if you change a key after putting it in a dict?**
+    Its hash changes, so the next lookup goes to the wrong slot and can't find it, even though
+    the entry is still sitting in the dict. That's why `list`, `dict` and `set` aren't hashable.
+    If you use your own class as a key, only hash fields that never change.
 
 5. **Why can `a is b` be True for 256 and False for 257?**
-    CPython creates the integers −5 to 256 once and reuses them; larger integers are separate
-    objects each time they are created. The same applies to some short strings (interning).
-    `is` compares identity, so its result depends on these caches. Use `==` for values, and
-    `is` only for `None` and other singletons.
+    CPython creates the integers from −5 to 256 once and reuses them everywhere. Bigger numbers
+    are created fresh each time. Some short strings are reused in the same way. `is` checks
+    whether two names point to the same object, so its answer depends on these caches. Use `==`
+    to compare values, and keep `is` for `None` and similar one-off objects.
 
-6. **Why is `sorted` fast on nearly sorted data?**
-    Timsort finds runs that are already in order, and merges them, switching to "galloping"
-    (exponential search) when one run keeps winning. Sorted input is a single run, so it costs
-    O(n). Random data costs O(n log n). It is stable.
+6. **Why is `sorted` so fast on data that's already nearly sorted?**
+    Timsort looks for stretches that are already in order and merges them. When one stretch
+    keeps winning the merge, it starts jumping ahead in bigger and bigger steps ("galloping")
+    instead of comparing one element at a time. Already-sorted input is one long stretch, so it
+    takes O(n). Random data is still O(n log n), and the sort is stable.
 
-7. **When does memory not go back to the operating system after `del`?**
-    CPython's small-object allocator (pymalloc) carves memory into large chunks called arenas.
-    It returns an arena only when every block in it is free, so a few surviving objects
-    scattered across arenas keep them all alive. Fixes: process large batches in a child
-    process, store bulk data in NumPy arrays (one large buffer), or reuse objects.
+7. **Why doesn't memory go back to the operating system after `del`?**
+    Small objects come from CPython's own allocator, pymalloc, which grabs memory in big chunks
+    called arenas. It can only hand an arena back when every object in it has been freed. So a
+    handful of survivors scattered around can keep most of the memory reserved. The usual fixes
+    are to do the big job in a child process that exits afterwards, keep bulk data in NumPy
+    arrays (one big buffer instead of millions of small objects), or reuse objects.
 
 8. **How does `super()` decide which method to call?**
-    It takes the method resolution order (MRO) of the instance's class, finds the current class
-    in it, and looks the method up from the next class onwards. The MRO is computed by C3
-    linearisation, which keeps each class before its parents and respects the order of the
-    bases. Inspect it with `Class.__mro__`.
+    It takes the method resolution order (MRO) of the instance's class, finds the class you're
+    currently in, and starts looking from the next one along. The MRO comes from an algorithm
+    called C3 linearisation, which makes sure every class comes before its parents and keeps the
+    bases in the order you listed them. `Class.__mro__` shows it.
 
 9. **Why are local variables faster than globals?**
-    The compiler assigns each local a slot in an array, so reading it is an index operation.
-    A global needs a dict lookup in the module's namespace, and a built-in such as `len` needs
-    a second lookup in `builtins` when the first misses. Hot loops sometimes bind a global to
-    a local name first.
+    The compiler gives every local variable a numbered slot, so reading one is just an array
+    lookup. A global means a dictionary lookup in the module, and a built-in like `len` needs a
+    second lookup in `builtins` after the first one misses. That's why you'll sometimes see hot
+    loops copy a global into a local name first.
 
 10. **Is `x += 1` thread-safe?**
-    No. It compiles to a load, an add and a store, and a thread switch can happen between them,
-    so two threads can both read the same old value and one update is lost. The GIL makes each
-    bytecode step atomic, not the sequence. Use a `threading.Lock`, or avoid sharing the
-    counter.
+    No. It's really three steps: read `x`, add one, write it back. Another thread can sneak in
+    between them, so two threads can read the same value and one of the updates gets lost. The
+    GIL makes each individual step atomic, not the three together. Use a `threading.Lock`, or
+    don't share the counter.
 
-11. **Why might `@lru_cache` on a method cause a memory leak?**
-    The cache belongs to the function, which lives as long as the class, and its keys include
-    `self`. Every instance that was ever called is kept alive. Use a per-instance cache,
-    `functools.cached_property` for values with no arguments, or a cache keyed on something
-    other than `self`.
+11. **Why can `@lru_cache` on a method leak memory?**
+    The cache belongs to the function, so it lives as long as the class does, and `self` is part
+    of every key. So every instance you ever called the method on is kept alive by the cache.
+    Use `functools.cached_property` for values that take no arguments, or keep a cache on each
+    instance.
 
 12. **What does `__slots__` save, and what does it cost?**
-    It replaces the per-instance attribute dict with fixed slots: here 160 bytes became 56 per
-    object once `__dict__` had been touched. It also makes attribute access slightly faster.
-    The costs: you cannot add new attributes, weak references need a `__weakref__` slot, and
-    multiple inheritance needs care because only one base class may have non-empty slots.
+    It replaces each instance's attribute dictionary with fixed slots. In our measurement that
+    took objects from 160 bytes (once `__dict__` had been used) down to 56, and attribute access
+    gets a bit faster too. The price: you can't add new attributes on the fly, weak references
+    need an explicit `__weakref__` slot, and multiple inheritance gets fiddly because only one
+    base class can have non-empty slots.
 
 ---
 

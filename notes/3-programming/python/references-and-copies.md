@@ -516,52 +516,52 @@ Trade(id=1, qty=10, tags=()) Trade(id=1, qty=20, tags=())
 
 ## 11. Interview questions
 
-Each answer gives the short version first, then the reasoning, then a likely follow-up where one
-is common.
-
 1. **Is Python pass-by-value or pass-by-reference?**
-    Neither. It is "call by sharing": the function receives a reference to the same object, not
-    a copy. Changing that object (`lst.append(1)`) is visible to the caller. Rebinding the
-    parameter (`lst = [1]`) only changes the local name, so the caller sees nothing.
+    Neither. It's usually called "call by sharing". The function gets a reference to the very
+    same object, not a copy. If it changes that object, say with `lst.append(1)`, the caller
+    sees it. If it just points the parameter at something else (`lst = [1]`), only the local
+    name changes and the caller sees nothing.
 
-2. **What is the difference between `is` and `==`?**
-    `is` checks identity: are both names the same object? `==` checks value by calling
-    `__eq__`. Two equal lists are `==` but not `is`. Use `is` only for `None` and other
-    singletons, because small-integer and string caching make `is` unreliable for values.
+2. **What's the difference between `is` and `==`?**
+    `is` asks whether two names point to the same object. `==` asks whether the values are
+    equal, by calling `__eq__`. Two lists with the same contents are `==` but not `is`. Only use
+    `is` for `None` and similar one-off objects, because Python's caching of small numbers and
+    strings makes `is` give misleading answers for values.
 
-3. **Why does `x += [1]` change other names bound to the list, but `x = x + [1]` doesn't?**
-    For a list, `+=` calls `__iadd__`, which extends the same list in place, so every name
-    bound to it sees the change. `x + [1]` builds a new list and then rebinds `x` to it,
-    leaving the original untouched. For immutable types such as tuples and ints, `+=` also
-    creates a new object.
+3. **Why does `x += [1]` affect other names for the list, but `x = x + [1]` doesn't?**
+    For lists, `+=` calls `__iadd__`, which extends the existing list in place, so every name
+    pointing at it sees the change. `x + [1]` builds a brand-new list and then points `x` at it,
+    leaving the original alone. For things that can't change, like tuples and ints, `+=` makes a
+    new object as well.
 
 4. **When is a shallow copy not enough?**
-    When the container holds mutable objects that you will change. `copy.copy`, `list(x)` and
-    `x[:]` copy only the outer container; the inner lists and dicts are shared. Use
-    `copy.deepcopy`, or build new inner objects yourself.
+    When the container holds things that can change, and you're going to change them.
+    `copy.copy`, `list(x)` and `x[:]` only copy the outer container; the lists or dicts inside
+    are still shared. Use `copy.deepcopy`, or build the inner objects fresh yourself.
 
-    *Follow-up: what does `[[0] * 3] * 3` give?* Three references to the same inner list, so
-    changing one row changes all three. Write `[[0] * 3 for _ in range(3)]`.
+    A classic follow-up is `[[0] * 3] * 3`. That gives three references to the same inner list,
+    so setting one cell changes the whole column. Write `[[0] * 3 for _ in range(3)]` instead.
 
 5. **Why are mutable default arguments dangerous?**
-    The default is evaluated once, when the `def` line runs, and the same object is reused by
-    every call. A function that appends to its default list keeps growing it across calls. Use
-    `None` as the default and create the object inside the function.
+    The default is evaluated once, when the `def` line runs, and that same object is reused on
+    every call. So a function that appends to its default list keeps growing it across calls.
+    Use `None` as the default and create the list or dict inside the function.
 
-6. **Does slicing copy a list? A NumPy array?**
-    A list slice is a new list (a shallow copy). A NumPy basic slice (`a[1:5]`, `a[::2]`) is a
-    view of the same memory, so writing to it changes the original. Call `.copy()` when you
-    need independence, and check with `np.shares_memory(a, b)`.
+6. **Does slicing copy a list? What about a NumPy array?**
+    Slicing a list gives you a new list, although it's a shallow copy. Slicing a NumPy array
+    (`a[1:5]`, `a[::2]`) gives a view onto the same memory, so writing to the slice changes the
+    original. Call `.copy()` if you need it to be independent, and `np.shares_memory(a, b)` tells
+    you whether two arrays overlap.
 
-7. **How does `deepcopy` handle a list that contains itself?**
-    It keeps a memo dict from `id(original)` to the copy it has already made. When it meets the
-    same object again, it reuses that copy instead of recursing, so cycles and shared
-    references are preserved and the copy terminates.
+7. **How does `deepcopy` cope with a list that contains itself?**
+    It keeps a memo dictionary mapping the `id` of each original object to the copy it has made.
+    When it runs into an object it has already copied, it reuses that copy instead of recursing
+    again. That stops it looping forever and keeps shared references shared in the copy.
 
-8. **Why can a tuple be unhashable?**
-    A tuple's hash is computed from its elements, so it is hashable only if every element is.
-    `([1], 2)` contains a list, so `hash()` raises `TypeError` and it cannot be a dict key or
-    set member.
+8. **How can a tuple be unhashable?**
+    A tuple's hash is built from the hashes of its elements, so it's only hashable if all of
+    them are. `([1], 2)` has a list inside, so `hash()` raises `TypeError`, and you can't use it
+    as a dict key or put it in a set.
 
 ---
 

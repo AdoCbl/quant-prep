@@ -483,44 +483,44 @@ what-if pool, complex products and VaR in that order, because each step is usefu
 
 ## 13. Follow-up questions
 
-Each answer gives the short version first, then the reasoning.
-
 1. **How would you handle 10× more positions?**
-    Mostly by adding pricing workers: pricing is the expensive step, and it parallelises across
-    positions. The scheduler and aggregator are already partitioned by desk, and batch sizes
-    stay the same. The dependency index and the results store partition by desk or underlying,
-    so each partition grows only by its share.
+    Mostly by adding pricing workers. Pricing is the expensive part, and it splits cleanly across
+    positions. The scheduler and aggregator are already split by desk, and batch sizes don't need
+    to change. The dependency index and the results store are split by desk or underlying, so
+    each piece only grows by its own share.
 
 2. **How do you make sure the end-of-day numbers match what traders saw at the close?**
-    Both systems use the same pricing library version and the same official closing market
-    data snapshot. At the cut-off, the live system switches to that snapshot, so its last
-    numbers are computed exactly as the end-of-day batch computes them.
+    Both systems use the same version of the pricing library and the same official closing
+    market data snapshot. At the cut-off, the live system switches over to that snapshot, so its
+    last numbers come out exactly the way the end-of-day batch computes them.
 
 3. **What if two users run the same what-if scenario?**
-    The request is keyed on everything that determines the result: portfolio selector, base
-    snapshot, shocks, measures and code version. The second request hits the cache, and if the
-    first is still running, it waits for that result instead of starting a duplicate.
+    The request is keyed on everything that decides the answer: which portfolio, the base
+    snapshot, the shocks, the measures and the code version. The second request hits the cache.
+    If the first one is still running, the second just waits for its result instead of
+    computing it again.
 
 4. **How do you add a new product type?**
-    Add a pricer to the shared library, with tests against known identities and golden numbers.
-    The scheduler and workers need no change, because they only call
+    Add a pricer to the shared library, with tests against known identities and reference
+    numbers. The scheduler and workers don't change at all, because all they do is call
     `price(position, snapshot)`.
 
 5. **How would you explain a P&L number to a trader?**
-    With a P&L explain: split today's P&L into new trades, delta × move, ½ gamma × move², vega ×
-    volatility change, theta (time decay), and an unexplained remainder. It uses the stored
-    Greeks and yesterday's and today's snapshots. A small remainder means the risk numbers can
-    be trusted.
+    With a P&L explain. Split today's P&L into new trades, delta × the move, ½ gamma × the move
+    squared, vega × the change in volatility, theta (time decay), and whatever's left over. It
+    uses the Greeks we stored plus yesterday's and today's snapshots. If the leftover is small,
+    the trader can trust the risk numbers.
 
 6. **Push or pull for dashboards?**
-    Push changed totals over a streaming connection such as a WebSocket, at most a few times a
-    second, so screens stay live without polling. Pull (normal requests) for history and
-    drill-down queries, which are occasional and may be large.
+    Push changed totals over a streaming connection like a WebSocket, a few times a second at
+    most, so screens stay live without polling. Use ordinary pull requests for history and
+    drill-down queries, which are occasional and can be large.
 
-7. **Why not just use a big database and SQL for everything?**
-    Pricing is computation, not querying. It needs parallel workers with market data in memory,
-    and a database would be a slow, shared bottleneck in the middle of that. The database is the
-    right home for results, positions and history, which are queried later.
+7. **Why not just put everything in a big database and use SQL?**
+    Because pricing is computation, not querying. It needs lots of workers running in parallel
+    with market data in memory, and a database in the middle of that would be a slow, shared
+    bottleneck. The database is the right place for results, positions and history, which people
+    query afterwards.
 
 ---
 

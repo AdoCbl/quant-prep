@@ -227,55 +227,55 @@ print(to_rate(0.05), to_rate("4.25%"))      # 0.05 0.0425
 
 ## Interview questions
 
-Each answer gives the short version first, then the reasoning.
-
 1. **Dataclass, `NamedTuple` or `TypedDict`: which do you pick?**
-    - **Dataclass:** the default for your own records. It supports validation in
-      `__post_init__`, defaults and methods, `frozen=True` for immutability and `slots=True`
-      for less memory.
-    - **`NamedTuple`:** an immutable record that must also behave as a tuple, so you can unpack
-      it or pass it to code that expects tuples.
-    - **`TypedDict`:** type hints for a plain dict whose shape you do not control, such as JSON
-      from an API. It adds no checks at run time.
+    For my own records, a dataclass, almost always. It gives you defaults, methods and
+    validation in `__post_init__`, `frozen=True` makes it immutable, and `slots=True` saves
+    memory. I'd only use a `NamedTuple` if the record also has to behave like a tuple, for
+    unpacking or for old code that expects one. `TypedDict` is for describing the shape of a
+    plain dict you don't control, like JSON from an API. It's only a type hint; nothing checks it
+    at run time.
 
 2. **Why use an `Enum` instead of string constants?**
-    A typo such as `Side.BIY` fails immediately with `AttributeError`, while the string `"biy"`
-    silently matches nothing. The set of valid values is listed in one place, type checkers
-    understand it, and `StrEnum` members still compare equal to their strings, which helps with
-    JSON and databases.
+    Typos. `Side.BIY` blows up straight away with an `AttributeError`, while the string `"biy"`
+    just quietly never matches anything. The valid values are also all listed in one place, and
+    type checkers understand them. If you use `StrEnum`, the members still compare equal to their
+    strings, which makes JSON and databases painless.
 
 3. **What does `raise NewError(...) from err` do?**
-    It attaches the original exception as `__cause__`, so the traceback shows both errors:
-    "the above exception was the direct cause of…". You keep the low-level detail while raising
-    an error that makes sense at your layer. `from None` hides the original when it is just
-    noise. Since 3.11, `add_note` adds extra context to an exception without wrapping it.
+    It attaches the original exception as the cause, so the traceback shows both, with "the
+    above exception was the direct cause of…" in between. You get to raise an error that makes
+    sense at your level without losing the low-level detail. `from None` hides the original if
+    it's just noise. Since 3.11 you can also call `add_note` to add context to an exception
+    without wrapping it.
 
-4. **What is a context manager, and when do you write one?**
-    An object with `__enter__` and `__exit__`, used with `with`. `__exit__` always runs, even on
-    an exception, so it is the right place to release anything acquired: files, locks,
-    connections, timers. Write one with `@contextlib.contextmanager` around a `try`/`finally`.
-    Use `ExitStack` to manage a variable number of them.
+4. **What's a context manager, and when do you write one?**
+    It's anything you can use in a `with` block: an object with `__enter__` and `__exit__`.
+    `__exit__` always runs, even if an exception is flying, so it's the right place to give back
+    whatever you grabbed: files, locks, connections, timers. The easiest way to write one is
+    `@contextlib.contextmanager` wrapped around a `try`/`finally`. If you need a variable number
+    of them, `ExitStack` handles that.
 
-5. **`Protocol` vs abstract base class?**
-    An abstract base class requires classes to inherit from it, and checks at instantiation
-    that the abstract methods are implemented. A `Protocol` uses structural typing: any class
-    with the right methods fits, without inheriting, and the type checker verifies it. Use a
-    `Protocol` to describe what a function needs from its arguments (for example any object
-    with a `price` method), and an abstract base class when you want shared code or a check at
-    run time.
+5. **`Protocol` vs an abstract base class?**
+    With an abstract base class, classes have to inherit from it, and you get an error at
+    construction time if they skipped an abstract method. A `Protocol` just describes the
+    methods something needs to have. Any class with those methods fits, with no inheritance, and
+    the type checker verifies it. I use a `Protocol` to say what a function needs from its
+    argument, like "anything with a `price` method", and an abstract base class when I want to
+    share code or have the check happen at run time.
 
-6. **"Easier to ask forgiveness than permission" vs "look before you leap"?**
-    Python style usually prefers trying the operation and catching the specific exception
-    (`try: d[k] except KeyError:`) over checking first (`if k in d:`). It avoids a race between
-    the check and the use, and does one lookup instead of two. Check first when failure is
-    common and the exception would be expensive, or when there is no specific exception to
-    catch.
+6. **Should you check first, or try it and catch the exception?**
+    Python style usually leans towards trying it and catching the specific exception
+    (`try: d[k] except KeyError:`) rather than checking first (`if k in d:`). It's one lookup
+    instead of two, and nothing can change between the check and the use. I check first when
+    failure is the common case and the exception would be expensive, or when there isn't a
+    specific exception to catch.
 
 7. **`functools.cached_property` vs `lru_cache` on a method?**
-    `cached_property` computes a value once per instance and stores it in the instance's
-    `__dict__`, so it is freed with the instance. It needs `__dict__`, so it does not work with
-    `__slots__`. `lru_cache` on a method keeps `self` in a cache shared by the class, which
-    keeps every instance alive. Prefer `cached_property` for values that take no arguments.
+    `cached_property` works out the value once per instance and stores it on the instance, so
+    it's thrown away along with the instance. It needs an instance `__dict__`, so it doesn't mix
+    with `__slots__`. `lru_cache` on a method keeps `self` inside a cache shared by the whole
+    class, and that keeps every instance alive. For values that don't take arguments, use
+    `cached_property`.
 
 ## Glossary
 

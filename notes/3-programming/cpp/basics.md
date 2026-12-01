@@ -391,128 +391,136 @@ a common interview topic:
 
 ## 16. Interview questions
 
-Each answer gives the short version first, then the reasoning, then a likely follow-up where one
-is common.
-
 1. **What happens between `g++ main.cpp` and a running program?**
-    Four stages: preprocess, compile, link, load. The preprocessor pastes in headers and expands
-    macros, giving one translation unit per `.cpp` file. The compiler turns each translation unit
-    into an object file: machine code plus a list of symbols it still needs. The linker joins
-    the object files and libraries and gives every symbol exactly one definition. At start-up
-    the loader maps the executable and its shared libraries into memory, runs static
-    initialisers, then calls `main`.
+    Four steps. The preprocessor pastes in the headers and expands macros, so each `.cpp` file
+    becomes one big translation unit. The compiler turns that into an object file: machine
+    code plus a list of symbols it still needs from elsewhere. The linker glues the object
+    files and libraries together and makes sure every symbol has exactly one definition.
+    Finally, when you run it, the loader maps the program and its shared libraries into memory,
+    runs static initialisers and calls `main`.
 
-    *Follow-up: why does editing one header rebuild so much?* Every `.cpp` file that includes
-    it, directly or indirectly, is a different translation unit and must be recompiled.
+    They sometimes follow up with "why does touching one header rebuild half the project?"
+    Because every `.cpp` that includes it, even indirectly, is a separate translation unit and
+    has to be compiled again.
 
-2. **What do "undefined reference" and "duplicate symbol" linker errors mean?**
-    "Undefined reference": something was declared and used but no definition was found, usually
-    because a `.cpp` file or library was not passed to the linker. "Duplicate symbol": the
-    one-definition rule was broken. The usual cause is a non-`inline` function or variable
-    defined in a header that several `.cpp` files include. Fix it by defining the item in one
-    `.cpp` file, or by marking it `inline` (allowed for variables since C++17).
+2. **What do "undefined reference" and "duplicate symbol" mean?**
+    "Undefined reference" means you used something that was declared but the linker never found
+    its definition. Usually a `.cpp` file or a library wasn't passed to the linker.
+
+    "Duplicate symbol" is the opposite: two definitions of the same thing. The classic cause is
+    a normal function or variable defined in a header that several files include. Move the
+    definition into one `.cpp` file, or mark it `inline` (which works for variables too since
+    C++17).
 
 3. **Pointer vs reference?**
-    A pointer is an object that holds an address; a reference is another name for an existing
-    object. A pointer can be null, can be re-pointed and supports arithmetic. A reference must
-    be bound when it is created, cannot be re-bound and is never null in a valid program.
-    Use a reference for an argument that must exist. Use a pointer when "no object" is a valid
-    value or the target must change.
+    A pointer is its own object that holds an address. It can be null, you can point it
+    somewhere else, and you can do arithmetic on it. A reference is just another name for an
+    object that already exists. It has to be bound when it's created, it can't be re-bound, and
+    in a correct program it's never null.
+
+    I use a reference when the argument must exist, and a pointer when "nothing" is a valid
+    answer or the target needs to change.
 
 4. **`const int*` vs `int* const`?**
-    Read the type from right to left. `const int* p` is a pointer to a constant `int`: `*p`
-    cannot change, but `p` can point elsewhere. `int* const p` is a constant pointer to an
-    `int`: `*p` can change, `p` cannot. `const int* const p` fixes both.
+    Read it right to left. `const int* p` is a pointer to a const int, so you can't change
+    `*p`, but you can point `p` somewhere else. `int* const p` is a const pointer to an int, so
+    you can change `*p` but `p` is stuck. `const int* const p` locks both.
 
-5. **Why must a base class destructor be virtual?**
-    So that `delete` through a base pointer runs the derived destructor. With a non-virtual
-    destructor, deleting a derived object through a base pointer is undefined behaviour; in
-    practice only the base destructor runs and the derived members leak.
+5. **Why does a base class need a virtual destructor?**
+    If you `delete` a derived object through a base pointer and the destructor isn't virtual,
+    that's undefined behaviour. In practice only the base destructor runs and whatever the
+    derived class owned leaks.
 
-    *Follow-up: does every class need one?* No. A class meant for polymorphic use gets a public
-    virtual destructor. Any other base class gets a protected non-virtual one, so nobody can
-    delete through it.
+    Not every class needs one, though. If a class is meant to be used through base pointers,
+    give it a public virtual destructor. If it's a base class that nobody should delete
+    through, make the destructor protected and non-virtual.
 
 6. **How do virtual functions work?**
-    Through a virtual table. Each polymorphic class has one table of function pointers, and
-    each object stores a hidden pointer to its class's table, set by the constructor. A virtual
-    call loads that pointer, loads the table entry, and calls it indirectly.
+    Each class with virtual functions gets one table of function pointers, the vtable. Every
+    object carries a hidden pointer to its class's table, which the constructor sets. A virtual
+    call loads that pointer, looks up the right slot and calls through it.
 
-    *Follow-up: what does it cost?* One extra pointer per object, two dependent memory loads
-    per call, and usually no inlining. The compiler can remove the indirection
-    (devirtualisation) when it knows the exact type, for example when the class is `final`.
+    The cost is an extra pointer per object, two dependent loads per call, and usually no
+    inlining. If the compiler can see the exact type, for example because the class is
+    `final`, it can skip the table and call the function directly.
 
 7. **What is object slicing?**
-    Copying a derived object into a base-class value keeps only the base part. The derived
-    members are lost, and virtual calls on the copy run the base versions. It happens with
-    pass-by-value parameters and with containers such as `std::vector<Base>`. Avoid it by
-    passing by reference or pointer and storing `std::unique_ptr<Base>` in containers.
+    If you copy a derived object into a plain base-class value, you only get the base part.
+    The derived members are gone and virtual calls on the copy go to the base versions. It
+    sneaks in through pass-by-value parameters and things like `std::vector<Base>`. Pass by
+    reference or pointer instead, and store `std::unique_ptr<Base>` in containers.
 
 8. **In what order are members initialised?**
-    Base classes first, then members in declaration order, then the constructor body.
-    Destruction runs in exactly the reverse order. The order of the initialiser list does not
-    matter: if `a` is declared before `b`, `: b(1), a(b)` reads `b` before it is initialised.
-    `-Wreorder` warns about this.
+    Base classes first, then members in the order they're declared in the class, then the
+    constructor body. Destruction is the exact reverse.
+
+    The order you write in the initialiser list doesn't matter, which catches people out. If
+    `a` is declared before `b`, then `: b(1), a(b)` reads `b` before it's been set. `-Wreorder`
+    warns about it.
 
 9. **What does `static` mean in its different places?**
-    - **Inside a function:** the local is created once and keeps its value between calls. Its
-      initialisation is thread-safe since C++11.
-    - **At namespace scope:** internal linkage, so the name is visible only in that translation
-      unit. An unnamed namespace does the same.
-    - **Inside a class:** the member belongs to the class, not to each object. A static member
-      function has no `this`.
+    It means three different things. Inside a function, the variable is created once and keeps
+    its value between calls (and its initialisation is thread-safe since C++11). At file
+    scope, it means the name is only visible inside that `.cpp` file; an unnamed namespace
+    does the same job. Inside a class, the member belongs to the class rather than to each
+    object, and a static member function has no `this`.
 
 10. **Why is `-1 < 0u` false?**
-    The usual arithmetic conversions turn `-1` into an `unsigned int`, the value 4,294,967,295,
-    before the comparison. The same trap appears in `for (int i = 0; i < v.size() - 1; ++i)`:
-    with an empty `v`, `v.size() - 1` wraps to a huge number. Catch it with `-Wsign-compare`,
-    or use `std::ssize` and C++20's `std::cmp_less`.
+    When you compare a signed and an unsigned int, the signed one gets converted to unsigned.
+    So `-1` becomes 4,294,967,295, which isn't less than 0.
 
-11. **What is the size of `struct { char a; double b; char c; }`, and how do you shrink it?**
-    24 bytes. `double` needs 8-byte alignment, so 7 bytes of padding follow `a`, and 7 more
-    follow `c` so the size is a multiple of 8. Ordering members from largest to smallest
-    (`double`, `char`, `char`) gives 8 + 1 + 1 + 6 padding = 16 bytes.
+    The real-world version of this bug is `for (int i = 0; i < v.size() - 1; ++i)` with an
+    empty vector: `v.size() - 1` wraps around to a huge number. Turn on `-Wsign-compare`, or
+    use `std::ssize` and C++20's `std::cmp_less`.
 
-12. **Which cast would you use to downcast safely?**
-    `dynamic_cast`. It checks the real type at run time. For a pointer it returns `nullptr` on
-    failure; for a reference it throws `std::bad_cast`. It needs a polymorphic base, meaning one
-    with at least one virtual function. Use `static_cast` only when you already know the type,
-    because it checks nothing. Avoid C-style casts: they can silently become a
-    `reinterpret_cast` or drop `const`.
+11. **What's the size of `struct { char a; double b; char c; }`, and how do you shrink it?**
+    24 bytes. The `double` has to sit on an 8-byte boundary, so there are 7 bytes of padding
+    after `a`. Then the whole struct has to be a multiple of 8, so there are 7 more after `c`.
+    Put the members in the order `double`, `char`, `char` and it drops to 16.
 
-13. **When do exceptions cost something?**
-    Almost nothing until one is thrown, and a lot when it is. Mainstream compilers use
-    table-based exception handling, so the normal path has no extra instructions. A throw
-    allocates the exception object, searches the tables and unwinds the stack, which takes
-    microseconds. Low-latency hot paths therefore return error values (`std::expected`, error
-    codes) and keep exceptions for rare failures.
+12. **How do you downcast safely?**
+    `dynamic_cast`. It checks the real type at run time and gives you `nullptr` if the object
+    isn't what you asked for (or throws `std::bad_cast` if you cast a reference). It only works
+    when the base class has at least one virtual function.
+
+    `static_cast` doesn't check anything, so only use it when you already know the type. And
+    avoid C-style casts: they'll quietly turn into a `reinterpret_cast` or strip `const`
+    without telling you.
+
+13. **When do exceptions actually cost something?**
+    Basically only when you throw. Modern compilers use lookup tables, so the normal path runs
+    no extra instructions. A throw is a different story: it allocates the exception, searches
+    the tables and unwinds the stack, which takes microseconds. That's why low-latency code
+    returns error values like `std::expected` on the hot path and saves exceptions for things
+    that really are rare.
 
 14. **Stack vs heap?**
-    Stack memory is automatic and fast. Heap memory is flexible and slower.
-    - **Stack:** objects live until the end of their scope, allocation is just moving the
-      stack pointer, and the total is small (often 8 MB per thread on Linux).
-    - **Heap:** objects live until freed and can be any size, but each allocation calls the
-      allocator and may cause cache misses.
+    The stack is fast and automatic. An object lives until the end of its scope, and
+    allocating it is just moving the stack pointer. But it's small, often 8 MB per thread on
+    Linux. The heap is for things that are big or need to outlive the scope. Every allocation
+    goes through the allocator, and the memory may be cold in cache. In modern C++ you rarely
+    manage heap memory by hand; containers and smart pointers free it for you.
 
-    Manage heap memory with RAII: containers and smart pointers free it for you.
-
-    *Follow-up: what if a function returns a pointer to a local?* The pointer dangles, because
-    the stack frame is gone. Using it is undefined behaviour.
+    A common follow-up: what if you return a pointer to a local variable? The stack frame is
+    gone once the function returns, so the pointer dangles and using it is undefined behaviour.
 
 15. **What is RAII?**
-    Resource acquisition is initialisation: a resource (memory, file, lock, socket) is acquired
-    in a constructor and released in the destructor. Destructors run on every exit from a
-    scope, including early returns and exceptions, so nothing leaks and no `finally` is needed.
-    Examples: `std::vector`, `std::unique_ptr`, `std::lock_guard`, `std::fstream`.
+    It stands for "resource acquisition is initialisation", which is a terrible name for a
+    simple idea. You grab a resource (memory, a file, a lock) in a constructor and release it in
+    the destructor. Destructors run however the scope is left, including early returns and
+    exceptions, so you can't forget to clean up. `std::vector`, `std::unique_ptr`,
+    `std::lock_guard` and `std::fstream` all work this way.
 
 16. **What are the rules of zero, three and five?**
-    - **Rule of zero:** if every member manages itself (containers, smart pointers), declare
-      none of the special member functions. This should be the default.
-    - **Rule of three:** if a class needs a custom destructor, copy constructor or copy
-      assignment (usually because it owns a raw resource), it needs all three.
-    - **Rule of five:** in C++11 and later, add the move constructor and move assignment as
-      well. Declaring a destructor or copy operation suppresses the implicit moves, so without
-      them every "move" silently becomes a copy.
+    The rule of zero is the one to aim for: if every member already cleans up after itself
+    (containers, smart pointers), don't write a destructor, copy or move functions at all.
+
+    The rule of three comes from older code. If a class owns a raw resource and needs a custom
+    destructor, it almost certainly needs a custom copy constructor and copy assignment too.
+
+    The rule of five adds the two move operations. The trap is that declaring a destructor or
+    a copy operation stops the compiler from generating moves, so every "move" silently becomes
+    a copy.
 
 ---
 
