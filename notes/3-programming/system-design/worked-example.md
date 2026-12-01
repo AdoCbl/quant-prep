@@ -483,13 +483,44 @@ what-if pool, complex products and VaR in that order, because each step is usefu
 
 ## 13. Follow-up questions
 
-1. **How would you handle 10× more positions?** Mostly more workers; the scheduler and aggregator are partitioned by desk; batch sizes stay the same. The dependency index and results store partition by desk or underlying.
-2. **How do you make sure the EOD numbers match what traders saw at the close?** Both use the same pricing library version and the same official closing snapshot; the live system can switch to the EOD snapshot at the cut-off.
-3. **What if two users run the same what-if?** The request key (portfolio selector, base snapshot, shocks, measures, code version) hits the cache.
-4. **How do you add a new product type?** Add a pricer to the shared library with tests (known identities and golden numbers); the scheduler and workers need no change because they only call `price(position, snapshot)`.
-5. **How would you explain a P&L number to a trader?** P&L explain: split today's P&L into new trades, delta × move, ½ gamma × move², vega × vol change, theta, and an unexplained remainder, using the stored Greeks and both snapshots.
-6. **Push or pull for dashboards?** Push changed totals over a streaming connection (e.g. WebSocket) at most a few times a second; pull for history and drill-down queries.
-7. **Why not just use a big database and SQL for everything?** Pricing is computation, not querying; it needs parallel workers and in-memory market data. The database is for results and history.
+Each answer gives the short version first, then the reasoning.
+
+1. **How would you handle 10× more positions?**
+    Mostly by adding pricing workers: pricing is the expensive step, and it parallelises across
+    positions. The scheduler and aggregator are already partitioned by desk, and batch sizes
+    stay the same. The dependency index and the results store partition by desk or underlying,
+    so each partition grows only by its share.
+
+2. **How do you make sure the end-of-day numbers match what traders saw at the close?**
+    Both systems use the same pricing library version and the same official closing market
+    data snapshot. At the cut-off, the live system switches to that snapshot, so its last
+    numbers are computed exactly as the end-of-day batch computes them.
+
+3. **What if two users run the same what-if scenario?**
+    The request is keyed on everything that determines the result: portfolio selector, base
+    snapshot, shocks, measures and code version. The second request hits the cache, and if the
+    first is still running, it waits for that result instead of starting a duplicate.
+
+4. **How do you add a new product type?**
+    Add a pricer to the shared library, with tests against known identities and golden numbers.
+    The scheduler and workers need no change, because they only call
+    `price(position, snapshot)`.
+
+5. **How would you explain a P&L number to a trader?**
+    With a P&L explain: split today's P&L into new trades, delta × move, ½ gamma × move², vega ×
+    volatility change, theta (time decay), and an unexplained remainder. It uses the stored
+    Greeks and yesterday's and today's snapshots. A small remainder means the risk numbers can
+    be trusted.
+
+6. **Push or pull for dashboards?**
+    Push changed totals over a streaming connection such as a WebSocket, at most a few times a
+    second, so screens stay live without polling. Pull (normal requests) for history and
+    drill-down queries, which are occasional and may be large.
+
+7. **Why not just use a big database and SQL for everything?**
+    Pricing is computation, not querying. It needs parallel workers with market data in memory,
+    and a database would be a slow, shared bottleneck in the middle of that. The database is the
+    right home for results, positions and history, which are queried later.
 
 ---
 

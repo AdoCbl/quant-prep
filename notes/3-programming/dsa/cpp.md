@@ -674,26 +674,67 @@ volume at ticks 0..5: 425
 
 ## 10. Interview questions
 
+Each answer gives the short version first, then the reasoning, then a likely follow-up where one
+is common.
+
 1. **`std::map` vs `std::unordered_map`?**
-   `map`: a balanced tree, O(log n), sorted, supports `lower_bound`, stable iterators. `unordered_map`: a hash table, O(1) on average, unordered, rehashing invalidates iterators, and slower than expected because each node is a separate allocation. Open-addressing tables (`absl::flat_hash_map`) are faster still.
+    - **`map`:** a balanced binary tree. O(log n) operations in the worst case, keys kept in
+      sorted order, `lower_bound` for range queries, and iterators that stay valid.
+    - **`unordered_map`:** a hash table. O(1) on average and O(n) in the worst case, no order,
+      and rehashing invalidates iterators. Each element is a separate node, so it is slower
+      than the big-O suggests.
+
+    Use `map` when you need order or range queries, such as price levels in an order book.
+    Otherwise use `unordered_map`, or an open-addressing table such as `absl::flat_hash_map`
+    when speed matters.
 
 2. **When does `vector::push_back` invalidate iterators?**
-   When `size() == capacity()`, it allocates a bigger buffer (usually 1.5–2× larger), moves the elements, and invalidates every iterator, pointer and reference. Otherwise only `end()` is invalidated.
+    When `size() == capacity()`. The vector then allocates a bigger buffer (1.5× to 2×), moves
+    the elements and frees the old one, so every iterator, pointer and reference becomes
+    invalid. Otherwise only `end()` is invalidated. `reserve` in advance if you need stable
+    pointers while pushing.
 
-3. **Why is a vector's growth factor geometric?**
-   Doubling makes the total copying for n pushes at most about 2n, so each push is O(1) amortised. Growing by a fixed amount would make it O(n²) in total.
+3. **Why does a vector grow by a factor instead of a fixed amount?**
+    With doubling, the total copying for n pushes is at most about 2n, so each push is O(1)
+    amortised. Growing by a fixed k elements makes the total about n²/(2k), which is O(n) per
+    push.
 
 4. **How do you hash a `pair<int, int>` for `unordered_map`?**
-   Write a hash struct that mixes the two values, e.g. `h1 ^ (h2 + 0x9e3779b9 + (h1 << 6) + (h1 >> 2))`, or encode both into one 64-bit key (`(uint64_t)a << 32 | (uint32_t)b`).
+    The standard library provides no hash for `pair`, so write a hash struct. Either:
+    - pack both values into one 64-bit key, `(uint64_t)(uint32_t)a << 32 | (uint32_t)b`, which
+      cannot collide; or
+    - combine the two hashes with a mixing formula such as
+      `h1 ^ (h2 + 0x9e3779b9 + (h1 << 6) + (h1 >> 2))`.
+
+    Plain `h1 ^ h2` is a poor choice: `(a, b)` and `(b, a)` collide, and every `(a, a)` hashes
+    to 0.
 
 5. **What does `std::move` actually do?**
-   Nothing at run time: it is a cast to an rvalue reference, which lets overload resolution pick the move constructor. The moved-from object is valid but unspecified.
+    Nothing at run time. It is a cast to an rvalue reference, which lets overload resolution
+    pick the move constructor. The move constructor then steals the resources. The moved-from
+    object is valid but unspecified: you may assign to it or destroy it, but should not read
+    it.
 
-6. **Recursion depth in C++?**
-   The stack is typically 8 MB on Linux (1 MB on Windows), so deep DFS on 10⁶ nodes can crash. Use an explicit stack.
+6. **How deep can recursion go in C++?**
+    The main thread's stack is typically 8 MB on Linux and macOS and 1 MB on Windows. At
+    roughly 50–100 bytes per frame, a depth-first search over a path of 10⁶ nodes can overflow
+    it and crash with no exception. Use an explicit stack for deep graphs.
 
 7. **`nth_element` vs a heap for the k-th smallest?**
-   `nth_element` is O(n) average but needs all the data in memory and reorders it. A size-k heap is O(n log k) and works on a stream.
+    `nth_element` is O(n) on average, but needs all the data in memory and reorders it. A
+    max-heap of size k is O(n log k), uses O(k) memory, and works on a stream. Use
+    `partial_sort` when you also need the first k in sorted order.
+
+8. **How do you make `std::priority_queue` a min-heap?**
+    It is a max-heap by default. Pass `std::greater<>` as the comparator:
+    `std::priority_queue<int, std::vector<int>, std::greater<>>`. For pairs or tuples the
+    comparison is lexicographic, so `(cost, node)` pairs come out by lowest cost first.
+
+9. **Why is `std::endl` slow in a loop?**
+    It writes a newline and then flushes the stream, which costs a system call each time. Use
+    `'\n'` and let the stream flush once at the end. For heavy input and output,
+    `std::ios::sync_with_stdio(false)` also stops iostreams from keeping in step with C's
+    `stdio`.
 
 ---
 

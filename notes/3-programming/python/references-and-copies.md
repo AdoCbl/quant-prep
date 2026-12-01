@@ -516,14 +516,52 @@ Trade(id=1, qty=10, tags=()) Trade(id=1, qty=20, tags=())
 
 ## 11. Interview questions
 
-1. **Is Python pass-by-value or pass-by-reference?** Neither: call by sharing. The function receives the same object; mutations are visible to the caller, rebinding is not.
-2. **What is the difference between `is` and `==`?** `is` compares identity (same object); `==` compares values (calls `__eq__`). Use `is` only for `None` and other singletons.
-3. **Why does `x += [1]` change other names pointing to the list, but `x = x + [1]` doesn't?** List `+=` calls `__iadd__`, which extends in place; `+` builds a new list and rebinds `x`.
-4. **When is a shallow copy not enough?** When the container holds mutable objects that you will change; the copy shares them.
-5. **Why are mutable default arguments dangerous?** The default is evaluated once at function definition and shared by every call.
-6. **Does slicing a list copy it? A NumPy array?** A list slice is a shallow copy. A NumPy basic slice is a view of the same memory.
-7. **How does `deepcopy` handle a list that contains itself?** Its memo dict maps `id(original)` to the copy, so the second time it meets the same object it reuses the copy.
-8. **Why can a tuple be unhashable?** A tuple is hashable only if everything inside is; `([1], 2)` contains a list, so `hash()` raises `TypeError`.
+Each answer gives the short version first, then the reasoning, then a likely follow-up where one
+is common.
+
+1. **Is Python pass-by-value or pass-by-reference?**
+    Neither. It is "call by sharing": the function receives a reference to the same object, not
+    a copy. Changing that object (`lst.append(1)`) is visible to the caller. Rebinding the
+    parameter (`lst = [1]`) only changes the local name, so the caller sees nothing.
+
+2. **What is the difference between `is` and `==`?**
+    `is` checks identity: are both names the same object? `==` checks value by calling
+    `__eq__`. Two equal lists are `==` but not `is`. Use `is` only for `None` and other
+    singletons, because small-integer and string caching make `is` unreliable for values.
+
+3. **Why does `x += [1]` change other names bound to the list, but `x = x + [1]` doesn't?**
+    For a list, `+=` calls `__iadd__`, which extends the same list in place, so every name
+    bound to it sees the change. `x + [1]` builds a new list and then rebinds `x` to it,
+    leaving the original untouched. For immutable types such as tuples and ints, `+=` also
+    creates a new object.
+
+4. **When is a shallow copy not enough?**
+    When the container holds mutable objects that you will change. `copy.copy`, `list(x)` and
+    `x[:]` copy only the outer container; the inner lists and dicts are shared. Use
+    `copy.deepcopy`, or build new inner objects yourself.
+
+    *Follow-up: what does `[[0] * 3] * 3` give?* Three references to the same inner list, so
+    changing one row changes all three. Write `[[0] * 3 for _ in range(3)]`.
+
+5. **Why are mutable default arguments dangerous?**
+    The default is evaluated once, when the `def` line runs, and the same object is reused by
+    every call. A function that appends to its default list keeps growing it across calls. Use
+    `None` as the default and create the object inside the function.
+
+6. **Does slicing copy a list? A NumPy array?**
+    A list slice is a new list (a shallow copy). A NumPy basic slice (`a[1:5]`, `a[::2]`) is a
+    view of the same memory, so writing to it changes the original. Call `.copy()` when you
+    need independence, and check with `np.shares_memory(a, b)`.
+
+7. **How does `deepcopy` handle a list that contains itself?**
+    It keeps a memo dict from `id(original)` to the copy it has already made. When it meets the
+    same object again, it reuses that copy instead of recursing, so cycles and shared
+    references are preserved and the copy terminates.
+
+8. **Why can a tuple be unhashable?**
+    A tuple's hash is computed from its elements, so it is hashable only if every element is.
+    `([1], 2)` contains a list, so `hash()` raises `TypeError` and it cannot be a dict key or
+    set member.
 
 ---
 

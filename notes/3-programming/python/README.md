@@ -472,18 +472,82 @@ row_means = prices.mean(axis=1, keepdims=True)   # (252, 1), keeps the dimension
 
 ## 11. Interview questions with short answers
 
-1. **What does the GIL prevent, and how do you get parallel speed anyway?** Two threads can't run Python bytecode at the same time. Use processes for pure-Python computation, threads or `asyncio` for waiting work, and NumPy or compiled code (which release the lock) for numeric work. Or use the free-threaded build.
-2. **Why is `def f(x=[])` a bug?** The default list is created once and shared by every call.
-3. **List vs tuple?** Tuples are immutable, hashable (if their contents are), slightly smaller and faster, and signal "fixed record". Lists are for collections that change.
-4. **How does a dict work, and what can be a key?** A hash table with average constant-time lookup. Keys must be hashable, and equal keys must have equal hashes.
-5. **Generator vs list?** A generator computes values on demand, uses constant memory and can be consumed only once. A list stores everything and can be reused.
-6. **`__getattr__` vs `__getattribute__`?** The first runs only when normal lookup fails. The second runs on every attribute access, so overriding it is easy to get wrong (infinite recursion).
-7. **What does `super()` actually call?** The next class in the method resolution order of the *object's* class, which isn't necessarily the direct parent.
-8. **How would you speed up a slow backtest loop?** Profile it; vectorise with NumPy or pandas; if it's path-dependent, compile the loop with Numba; check the data types and avoid copying data inside the loop.
-9. **View or copy: `a[a > 0]`?** A copy, because boolean masks and integer-list indexing copy, while slices give views.
-10. **Write an LRU cache (one that evicts the least recently used item).** Use `OrderedDict`: on `get`, call `move_to_end(key)`; on `put`, insert and `move_to_end`, and if the cache is over capacity, `popitem(last=False)`. Both operations are O(1). Or just use `functools.lru_cache` for functions.
-11. **What happens when you `import` a module twice?** It runs only once. Later imports return the cached module from `sys.modules`.
-12. **How do you avoid look-ahead bias in pandas?** Use `shift` for anything that must be known in advance, `merge_asof` with `direction="backward"`, and rolling windows that end at the current row. Assert that every feature's timestamp is earlier than its target's.
+Each answer gives the short version first, then the reasoning, then a likely follow-up where one
+is common.
+
+1. **What does the GIL prevent, and how do you get parallel speed anyway?**
+    The GIL (global interpreter lock) lets only one thread run Python bytecode at a time, so
+    threads do not speed up pure-Python computation. The options:
+    - processes (`multiprocessing`, `ProcessPoolExecutor`) for pure-Python computation;
+    - threads or `asyncio` for work that mostly waits on the network or disk, because the lock
+      is released while waiting;
+    - NumPy, Numba or C extensions, which release the lock inside compiled loops;
+    - the free-threaded build (3.13 and later), which has no GIL.
+
+2. **Why is `def f(x=[])` a bug?**
+    Default values are evaluated once, when the function is defined, so every call shares the
+    same list and changes pile up across calls. Write `def f(x=None)`, then
+    `if x is None: x = []` inside.
+
+3. **List vs tuple?**
+    A list is mutable and is meant for a collection that changes. A tuple is immutable, is
+    hashable if its contents are (so it can be a dict key), is slightly smaller and faster to
+    create, and signals a fixed record. For a record with named fields, use a `NamedTuple` or
+    a frozen dataclass.
+
+4. **How does a dict work, and what can be a key?**
+    It is a hash table: the key's hash picks a slot, giving O(1) lookups on average. Keys must
+    be hashable, and objects that are equal must have equal hashes. So immutable built-ins
+    (`int`, `str`, tuples of hashables) can be keys, but `list`, `dict` and `set` cannot.
+    Since 3.7, dicts keep insertion order.
+
+5. **Generator vs list?**
+    A generator produces values on demand: constant memory, possibly infinite, but it can be
+    consumed only once. A list stores every value: O(n) memory, but you can index it, take its
+    length and iterate it many times. Use a generator to stream large data, and a list when you
+    need the values more than once.
+
+6. **`__getattr__` vs `__getattribute__`?**
+    `__getattr__` runs only when normal attribute lookup fails, so it suits fallbacks and
+    proxies. `__getattribute__` runs on every attribute access. Overriding it is easy to get
+    wrong: accessing `self.anything` inside it calls it again and recurses forever, so it must
+    call `object.__getattribute__(self, name)`.
+
+7. **What does `super()` actually call?**
+    The next class in the method resolution order of the object's class, which is not
+    necessarily the direct parent. With multiple inheritance this is what makes cooperative
+    `__init__` chains work: each class calls `super().__init__()`, and every class in the
+    hierarchy runs exactly once.
+
+8. **How would you speed up a slow backtest loop?**
+    1. Profile first (`cProfile`, `py-spy`) to find the real hot spot.
+    2. Vectorise with NumPy or pandas when the computation does not depend on the path.
+    3. If it is path-dependent (positions depend on earlier decisions), compile the loop with
+       Numba.
+    4. Check data types (`float64` rather than `object`), avoid copies and `.apply` inside
+       the loop, and precompute anything that does not change.
+
+9. **Is `a[a > 0]` a view or a copy?**
+    A copy. Boolean masks and integer-list indexing always copy, because the selected elements
+    are not evenly spaced in memory. Basic slices such as `a[1:5]` or `a[::2]` give views. So
+    `a[a > 0] = 0` writes to `a`, but `b = a[a > 0]; b[:] = 0` does not.
+
+10. **Write an LRU (least recently used) cache.**
+    Use `OrderedDict`. On `get`, call `move_to_end(key)`. On `put`, insert and `move_to_end`,
+    then if over capacity, `popitem(last=False)` to drop the oldest. Both are O(1). For caching
+    a function, just use `functools.lru_cache`. The from-scratch version is in
+    [section 12](#12-classic-implementations-with-code).
+
+11. **What happens when you `import` a module twice?**
+    Its code runs only the first time. The module object is cached in `sys.modules`, and later
+    imports return that same object. Use `importlib.reload` to run it again.
+
+12. **How do you avoid look-ahead bias in pandas?**
+    Make every feature use only data available before the decision time:
+    - `shift(1)` signals so that today's trade uses yesterday's value;
+    - `merge_asof(..., direction="backward")` to join the latest earlier record;
+    - rolling windows that end at the current row, and no centred windows;
+    - assert that each feature's timestamp is earlier than its target's.
 
 ---
 

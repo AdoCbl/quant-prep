@@ -656,18 +656,76 @@ CacheInfo(hits=1, misses=4, maxsize=2, currsize=2)
 
 ## 12. Interview questions
 
-1. **Why is `append` amortised O(1)?** Capacity grows geometrically (about ×1.125 plus a constant), so over n appends the total copying is proportional to n.
-2. **Why are dict lookups O(1) on average but O(n) in the worst case?** Hashing picks a slot directly; with many collisions, probing visits many slots. Hash randomisation for strings defends against crafted collisions.
-3. **Why do dicts preserve insertion order?** The compact layout stores entries in a dense array in insertion order, with a separate index table for hashing.
-4. **What happens if you mutate a key after inserting it?** Its hash changes, so lookups probe the wrong slot and the entry becomes unreachable. That is why mutable built-ins (`list`, `dict`, `set`) are unhashable.
-5. **Why can `a is b` be True for 256 and False for 257?** Small ints −5..256 are cached singletons; larger ones are separate objects. Use `==`.
-6. **Why is `sorted` fast on nearly sorted data?** Timsort finds existing runs and gallops through long one-sided merges: O(n) for sorted input.
-7. **When does memory not go back to the OS after `del`?** pymalloc returns an arena only when all its blocks are free; scattered survivors keep arenas alive. Fixes: process large batches in a subprocess, use NumPy arrays, or reuse objects.
-8. **How does `super()` decide which method to call?** It finds the next class after the current one in the instance's MRO (C3 linearisation).
-9. **Why are local variables faster than globals?** Locals are read from an array by index; globals need a dict lookup (and built-ins a second one).
-10. **Is `x += 1` thread-safe?** No: it is a load, an add and a store, and a thread switch can happen between them, with or without the GIL.
-11. **Why might `@lru_cache` on a method cause a memory leak?** The cache keeps `self` alive in its keys. Use a per-instance cache or `functools.cached_property`.
-12. **What does `__slots__` save, and what does it cost?** It removes per-instance attribute dictionaries (here 160 → 56 bytes per object once `__dict__` is touched), but instances can't get new attributes, and multiple inheritance with slots needs care.
+Each answer gives the short version first, then the reasoning, then a likely follow-up where one
+is common.
+
+1. **Why is `list.append` amortised O(1)?**
+    When the list is full, CPython allocates about 1.125 × the new size plus a small constant
+    and copies the pointers across. Because growth is proportional to size, the copies form a
+    geometric series totalling O(n) over n appends, so O(1) per append on average.
+
+2. **Why are dict lookups O(1) on average but O(n) in the worst case?**
+    The hash picks a slot directly, and the table resizes at 2/3 full, so probes are short on
+    average. If many keys collide, probing visits many slots, up to n. String hashes are
+    randomised per process so that nobody can craft colliding keys on purpose.
+
+3. **Why do dicts preserve insertion order?**
+    Since 3.6 the dict has two parts: a dense array of entries (hash, key, value) in insertion
+    order, and a small sparse index table that maps hash slots to positions in that array.
+    Iteration walks the dense array, so it follows insertion order. The layout also uses about
+    a third less memory.
+
+4. **What happens if you change a key after inserting it?**
+    Its hash changes, so lookups probe the wrong slot and the entry becomes unreachable, even
+    though it is still in the dict. That is why the mutable built-ins (`list`, `dict`, `set`)
+    are unhashable. A custom class used as a key must hash only fields that never change.
+
+5. **Why can `a is b` be True for 256 and False for 257?**
+    CPython creates the integers −5 to 256 once and reuses them; larger integers are separate
+    objects each time they are created. The same applies to some short strings (interning).
+    `is` compares identity, so its result depends on these caches. Use `==` for values, and
+    `is` only for `None` and other singletons.
+
+6. **Why is `sorted` fast on nearly sorted data?**
+    Timsort finds runs that are already in order, and merges them, switching to "galloping"
+    (exponential search) when one run keeps winning. Sorted input is a single run, so it costs
+    O(n). Random data costs O(n log n). It is stable.
+
+7. **When does memory not go back to the operating system after `del`?**
+    CPython's small-object allocator (pymalloc) carves memory into large chunks called arenas.
+    It returns an arena only when every block in it is free, so a few surviving objects
+    scattered across arenas keep them all alive. Fixes: process large batches in a child
+    process, store bulk data in NumPy arrays (one large buffer), or reuse objects.
+
+8. **How does `super()` decide which method to call?**
+    It takes the method resolution order (MRO) of the instance's class, finds the current class
+    in it, and looks the method up from the next class onwards. The MRO is computed by C3
+    linearisation, which keeps each class before its parents and respects the order of the
+    bases. Inspect it with `Class.__mro__`.
+
+9. **Why are local variables faster than globals?**
+    The compiler assigns each local a slot in an array, so reading it is an index operation.
+    A global needs a dict lookup in the module's namespace, and a built-in such as `len` needs
+    a second lookup in `builtins` when the first misses. Hot loops sometimes bind a global to
+    a local name first.
+
+10. **Is `x += 1` thread-safe?**
+    No. It compiles to a load, an add and a store, and a thread switch can happen between them,
+    so two threads can both read the same old value and one update is lost. The GIL makes each
+    bytecode step atomic, not the sequence. Use a `threading.Lock`, or avoid sharing the
+    counter.
+
+11. **Why might `@lru_cache` on a method cause a memory leak?**
+    The cache belongs to the function, which lives as long as the class, and its keys include
+    `self`. Every instance that was ever called is kept alive. Use a per-instance cache,
+    `functools.cached_property` for values with no arguments, or a cache keyed on something
+    other than `self`.
+
+12. **What does `__slots__` save, and what does it cost?**
+    It replaces the per-instance attribute dict with fixed slots: here 160 bytes became 56 per
+    object once `__dict__` had been touched. It also makes attribute access slightly faster.
+    The costs: you cannot add new attributes, weak references need a `__weakref__` slot, and
+    multiple inheritance needs care because only one base class may have non-empty slots.
 
 ---
 

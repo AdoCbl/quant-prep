@@ -687,16 +687,63 @@ Try each one before reading the answer.
 
 ## 12. Interview questions
 
-1. **Why is appending to a Python list O(1) if it sometimes copies the whole list?** Because the buffer grows by a constant factor, the copies form a geometric series totalling O(n) over n appends, so O(1) per append amortised.
-2. **Is a dict lookup O(1)?** On average, yes, assuming the hash spreads keys out. In the worst case (all keys collide) it is O(n). Python randomises string hashes to make this hard to trigger on purpose.
-3. **Why can't a comparison sort beat O(n log n)?** It must distinguish n! orderings with yes/no answers, needing at least log₂(n!) = Θ(n log n) comparisons. Radix and counting sort avoid it by not comparing.
-4. **Heapify is O(n) but n pushes are O(n log n). Why?** Heapify sifts down from the bottom: half the nodes are leaves (no work), a quarter move at most 1 level, and so on; the total is a convergent series times n.
-5. **What's the space complexity of recursive DFS?** O(depth) for the stack: O(V) for a path-shaped graph, which may overflow Python's 1,000-frame limit. Use an explicit stack.
-6. **Your O(n log n) solution is slower than a colleague's O(n²) one. How?** Small n, a larger constant (Python objects vs a tight array loop), or cache misses. Big-O describes growth, not speed at a particular n. Measure at the n you care about.
-7. **What is pseudo-polynomial time?** Polynomial in a number's value but exponential in its length (bits). The knapsack DP is O(n·W): fine for W = 10⁴, infeasible for W = 10¹⁸.
-8. **How would you check the complexity of a function empirically?** Doubling test: time it at n and 2n with the minimum over repeats; log₂ of the ratio estimates the exponent. Count operations to see log factors.
-9. **What does O(α(n)) mean for union-find?** α is the inverse Ackermann function, which grows so slowly it is at most 4 for any input that fits in the universe: effectively constant.
-10. **Order book: price levels in a balanced tree vs an array indexed by tick. Trade-offs?** Tree: O(log L) insert and best-price lookup, any price range. Array: O(1) access by tick, but memory for the whole price range and a scan to find the next best level after the best empties. Exchanges with a narrow tick range often use the array.
+Each answer gives the short version first, then the reasoning, then a likely follow-up where one
+is common.
+
+1. **Why is appending to a Python list O(1) if it sometimes copies the whole list?**
+    Because the buffer grows by a constant factor, not a constant amount. The copies happen at
+    sizes that form a geometric series, so their total over n appends is O(n), which is O(1)
+    per append on average (amortised). A single append can still take O(n).
+
+2. **Is a dict lookup O(1)?**
+    On average, yes, provided the hash spreads keys evenly. In the worst case, with all keys in
+    the same slot, it is O(n). Python randomises string hashes per process so that an attacker
+    cannot craft colliding keys on purpose.
+
+3. **Why can't a comparison sort beat O(n log n)?**
+    It must tell apart all n! orderings using yes/no answers, so it needs at least log₂(n!)
+    comparisons, which is Θ(n log n). Radix sort and counting sort avoid the bound by not
+    comparing; they need integer or fixed-width keys.
+
+4. **Building a heap with `heapify` is O(n), but n pushes cost O(n log n). Why?**
+    `heapify` sifts nodes down starting from the bottom. Half the nodes are leaves and do no
+    work, a quarter move at most one level, an eighth at most two, and so on. The total is
+    n × (1/4 + 2/8 + 3/16 + …) = O(n). Pushing one at a time sifts each new node up through a
+    tree that is already about log n high.
+
+5. **What is the space complexity of recursive DFS?**
+    O(depth), for the call stack. On a path-shaped graph the depth is V, the number of
+    vertices, which exceeds Python's default limit of about 1,000 frames. Use an explicit
+    stack.
+
+6. **Your O(n log n) solution is slower than a colleague's O(n²) one. How?**
+    Big-O describes how cost grows, not the speed at a particular n. The O(n²) code can win
+    when n is small, when its constant factor is smaller (a tight array loop against Python
+    objects), or when it is cache-friendly and yours is not. Measure at the sizes you care
+    about.
+
+7. **What is pseudo-polynomial time?**
+    Polynomial in the numeric value of an input but exponential in its length in bits. The
+    knapsack dynamic programming solution is O(n·W) for capacity W: fine for W = 10⁴,
+    impossible for W = 10¹⁸, even though writing 10¹⁸ takes only 60 bits.
+
+8. **How would you check a function's complexity empirically?**
+    A doubling test: time it at n and 2n, taking the minimum of several runs. log₂ of the
+    ratio estimates the exponent: about 1 means linear, 2 quadratic. A log factor is hard to
+    see in timings, so count operations instead to confirm it.
+
+9. **What does O(α(n)) mean for union-find?**
+    α is the inverse Ackermann function. It grows so slowly that it is at most 4 for any input
+    that could ever exist, so union-find with path compression and union by rank is
+    effectively constant time per operation.
+
+10. **Price levels in an order book: balanced tree or array indexed by tick?**
+    - **Tree:** O(log L) insert and best-price lookup for L levels, and any price range.
+    - **Array:** O(1) access by tick. It needs memory for the whole price range, and finding
+      the next best price after the best level empties means scanning.
+
+    Exchange engines with a narrow tick range often use the array. A tree suits wide or sparse
+    price ranges.
 
 ---
 

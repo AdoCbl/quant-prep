@@ -865,18 +865,94 @@ Common bugs:
 
 ## 16. Interview questions
 
-1. **What is a warp and why does it matter?** 32 threads executing the same instruction together. It is the unit of scheduling, memory coalescing and divergence: performance depends on what the 32 threads of a warp do together.
-2. **What is memory coalescing?** Combining a warp's global memory accesses into as few 32-byte sectors as possible. Consecutive threads should read consecutive addresses; strided access can waste 7/8 of the bandwidth.
-3. **When would you use shared memory?** When data loaded from global memory is reused by several threads in a block (matrix tiles, stencils), to make global accesses coalesced (transposes), and for block-level reductions.
-4. **What limits occupancy?** Threads per SM, registers per thread and shared memory per block; the scarcest one sets how many blocks fit. Higher occupancy hides latency, but isn't the goal in itself.
-5. **Why is my GPU code slower than the CPU?** Usually: the data copies over PCIe dominate, the problem is too small to cover launch overhead, the kernel is memory-bound with poor coalescing, or there is heavy divergence. Profile with Nsight Systems first.
-6. **What is the roofline model?** Performance is capped by `min(peak FLOP/s, intensity × bandwidth)`. Low arithmetic intensity means memory-bound: optimise data movement, not arithmetic.
-7. **How do you generate random numbers for Monte Carlo on a GPU?** A counter-based generator (Philox) with one seed and a different subsequence per thread: independent, reproducible streams generated on the device.
-8. **How would you sum 100 million numbers on a GPU?** Grid-stride loop into a register per thread, warp shuffle reduction, shared memory across warps, one atomic (or a second small kernel) per block. Accumulate in FP64 if the total must be exact to the cent.
-9. **Why might two runs of the same GPU job give slightly different results?** Floating point addition isn't associative, and atomics and block scheduling change the order of additions. Use deterministic reductions or FP64 if results must reconcile.
-10. **What are streams for?** Running copies and kernels concurrently: chunk the work across streams with pinned memory so transfers overlap with compute.
-11. **What does `__syncthreads()` do, and what's the danger?** A barrier for all threads in a block, needed between writing and reading shared memory. If some threads skip it (inside a branch), the block can deadlock.
-12. **Would you put an order-matching engine on a GPU?** No: it's sequential, branchy, latency-critical and small per event. GPUs suit batch-parallel work such as overnight risk, Monte Carlo and model training.
+Each answer gives the short version first, then the reasoning, then a likely follow-up where one
+is common.
+
+1. **What is a warp and why does it matter?**
+    A group of 32 threads that execute the same instruction together. It is the unit of
+    scheduling, of memory access and of divergence, so performance depends on what the 32
+    threads of a warp do together. If they take different branches, the warp runs each branch
+    in turn with the other threads idle (divergence).
+
+2. **What is memory coalescing?**
+    The hardware combines one warp's global memory accesses into as few 32-byte transactions as
+    possible. If consecutive threads read consecutive addresses, 32 four-byte reads become four
+    transactions. A large stride makes each thread need its own transaction, which can waste up
+    to 7/8 of the bandwidth. Lay data out as a structure of arrays, so that thread `i` reads
+    element `i`.
+
+3. **When would you use shared memory?**
+    Shared memory is fast on-chip memory shared by the threads of one block. Use it when:
+    - data loaded from global memory is reused by several threads (matrix-multiply tiles,
+      stencils);
+    - you need to reorder accesses so that global reads and writes are coalesced (matrix
+      transpose);
+    - threads in a block combine results (reductions).
+
+    *Follow-up: what are bank conflicts?* Shared memory is split into 32 banks. If several
+    threads of a warp hit different addresses in the same bank, the accesses are serialised.
+    Pad arrays (for example 33 columns instead of 32) to avoid this.
+
+4. **What limits occupancy?**
+    Occupancy is the number of active warps on an SM (streaming multiprocessor) relative to its
+    maximum. Three resources limit it: threads per SM, registers per thread and shared memory
+    per block, and the scarcest one sets how many blocks fit. Higher occupancy helps hide memory
+    latency, but it is not a goal in itself; a kernel using more registers at lower occupancy
+    can be faster.
+
+5. **Why is my GPU code slower than the CPU?**
+    The usual causes:
+    - copies over PCIe (the CPU-to-GPU bus) take longer than the computation;
+    - the problem is too small to cover kernel launch overhead (microseconds per launch);
+    - the kernel is memory-bound with uncoalesced access;
+    - heavy branch divergence, or too few threads to fill the GPU.
+
+    Profile with Nsight Systems to see the timeline before changing code.
+
+6. **What is the roofline model?**
+    A chart of the best achievable speed: `min(peak FLOP/s, arithmetic intensity × memory
+    bandwidth)`, where arithmetic intensity is floating-point operations per byte moved. Below
+    the "ridge point" a kernel is memory-bound, so reduce data movement (fuse kernels, reuse data
+    in shared memory). Above it the kernel is compute-bound, so optimise the arithmetic.
+
+7. **How do you generate random numbers for Monte Carlo on a GPU?**
+    Use a counter-based generator such as Philox (via cuRAND or `curand_init`). All threads
+    share one seed, and each thread uses its own subsequence. The streams are independent and
+    reproducible, need no shared state, and are generated on the device, so no random numbers
+    are copied from the host.
+
+8. **How would you sum 100 million numbers on a GPU?**
+    A hierarchy of reductions:
+    1. A grid-stride loop: each thread accumulates many elements in a register.
+    2. A warp shuffle reduction combines the 32 values in a warp without shared memory.
+    3. Shared memory combines the warps in a block.
+    4. One atomic add per block, or a second small kernel, combines the blocks.
+
+    Accumulate in FP64 (double precision) if the total must match to the cent; FP32 has only
+    about 7 significant digits.
+
+9. **Why might two runs of the same GPU job give slightly different results?**
+    Floating-point addition is not associative, and atomics and block scheduling change the
+    order of additions from run to run. If results must reconcile exactly, use a deterministic
+    reduction with a fixed order, or a fixed-point or FP64 accumulator.
+
+10. **What are CUDA streams for?**
+    A stream is a queue of GPU work that runs in order; work in different streams can overlap.
+    Split the data into chunks, and in several streams copy a chunk in, process it and copy it
+    out, so transfers overlap with computation. Host memory must be pinned (page-locked) for
+    asynchronous copies.
+
+11. **What does `__syncthreads()` do, and what is the danger?**
+    It is a barrier for all threads in a block. No thread continues until every thread has
+    reached it, so it is needed between writing shared memory and reading what other threads
+    wrote. If it sits inside a branch that some threads skip, the block can hang or behave
+    unpredictably, so every thread in the block must reach it.
+
+12. **Would you put an order-matching engine on a GPU?**
+    No. Matching is sequential (each order depends on the book state the previous one left),
+    branchy and latency-critical, and each event is tiny. A GPU's launch and transfer overheads
+    alone exceed a CPU's matching time. GPUs suit batch-parallel work: Monte Carlo pricing,
+    risk scenarios, overnight risk and model training.
 
 ---
 

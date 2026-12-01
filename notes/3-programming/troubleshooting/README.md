@@ -788,18 +788,87 @@ has moved). Run the backtest on the live period with the live data and compare t
 
 ## 15. Interview questions
 
-1. **A number is wrong. What do you do first?** State expected vs actual and the scope, reproduce it with saved inputs, then check the inputs before the calculation; halve the pipeline until the step that goes wrong is found.
-2. **How do you find out why a Python program is slow?** Profile: cProfile for a script, py-spy for a running process; sort by tottime. Then check the hot function's complexity and whether work is repeated.
-3. **What does a memory leak look like in Python, given it has garbage collection?** Objects that are still referenced but no longer needed: unbounded caches, growing lists or queues, objects kept alive by closures or views. Find them by comparing tracemalloc snapshots.
-4. **Why does `0.1 + 0.2 != 0.3`, and how do you compare floats?** Neither 0.1 nor 0.2 is exact in binary. Compare with a relative and absolute tolerance; use integers or `Decimal` for exact money.
-5. **What is a race condition? Does the GIL prevent it?** A result that depends on thread timing, for example a lost update in read-modify-write. The GIL makes single bytecode steps atomic, not multi-step updates, so you still need a lock.
-6. **How do you prevent deadlocks?** One global lock order, hold locks briefly, avoid calling unknown code while holding a lock, use timeouts to detect them.
-7. **What do AddressSanitizer and UBSan catch?** ASan: use after free, out-of-bounds access, leaks. UBSan: undefined behaviour such as signed overflow and null dereferences. Run tests with them in CI.
-8. **How would you find which commit introduced a bug?** `git bisect` with a test script; it binary-searches the history in about log₂(n) steps.
-9. **What makes a test flaky?** Randomness without a seed, time, test order, shared state, timing assumptions, float equality. Fix the cause; don't add retries.
-10. **What would you log in a trading system?** Structured events with UTC timestamps, ids (order, trade, request), inputs that led to a decision or an error, and latency at each stage; never secrets. Metrics and alerts for rates, queue lengths, latency percentiles and memory.
-11. **What does a P&L explain residual tell you?** The part of the P&L that the risk sensitivities don't explain. A large residual means missing risk factors, stale or wrong market data, wrong trades, or large moves where the Taylor approximation breaks.
-12. **You've found the bug. What else do you do?** Add a test that fails without the fix, add a data check or alert that would have caught it earlier, check whether the same bug exists elsewhere, and write a short postmortem.
+Each answer gives the short version first, then the reasoning, then a likely follow-up where one
+is common.
+
+1. **A number is wrong. What do you do first?**
+    Pin the problem down before touching code:
+    1. State the expected value, the actual value and the scope: one trade or all, since when.
+    2. Reproduce it with saved inputs, so the data cannot change under you.
+    3. Check the inputs (market data, positions, static data) before the calculation; most wrong
+       numbers come from wrong inputs.
+    4. Bisect the pipeline: check an intermediate value halfway through, and repeat on the half
+       that is wrong, until you find the first step that goes wrong.
+
+2. **How do you find out why a Python program is slow?**
+    Measure, don't guess. Use `cProfile` for a script, or `py-spy` to attach to a running
+    process without restarting it. Sort by `tottime` (time spent inside the function itself) to
+    find the hot spot. Then ask whether its complexity is right, whether work is repeated
+    (cache it), and whether a loop can be vectorised.
+
+3. **What does a memory leak look like in Python, given that it has garbage collection?**
+    Objects that are still referenced but no longer needed: unbounded caches, lists or queues
+    that only grow, objects kept alive by closures, callbacks or NumPy views of large arrays.
+    The garbage collector cannot free anything that is still reachable. Find the growth by
+    comparing two `tracemalloc` snapshots taken some time apart.
+
+4. **Why is `0.1 + 0.2 != 0.3`, and how do you compare floats?**
+    Neither 0.1 nor 0.2 can be represented exactly in binary, so their sum is
+    0.30000000000000004. Compare with a tolerance, `math.isclose(a, b, rel_tol=1e-9,
+    abs_tol=1e-12)`; the absolute tolerance handles values near zero. Use integer cents or
+    `Decimal` when amounts must be exact.
+
+5. **What is a race condition? Does the GIL prevent it?**
+    A bug where the result depends on how threads happen to interleave, for example two threads
+    doing read-modify-write on one counter and losing an update. The GIL (global interpreter
+    lock) makes each bytecode step atomic, not a sequence of steps, so you still need a lock
+    around shared updates.
+
+6. **How do you prevent deadlocks?**
+    A deadlock needs threads that each hold a lock while waiting for another. Prevent it by:
+    - always taking locks in one global order;
+    - holding locks briefly and never calling unknown code (callbacks, I/O) while holding one;
+    - using one lock instead of several where possible;
+    - using timeouts (`lock.acquire(timeout=...)`) to detect deadlocks and log them.
+
+7. **What do AddressSanitizer and UndefinedBehaviorSanitizer catch?**
+    - **AddressSanitizer (ASan):** use after free, out-of-bounds reads and writes, double free
+      and leaks.
+    - **UndefinedBehaviorSanitizer (UBSan):** undefined behaviour such as signed overflow,
+      null dereference, invalid shifts and misaligned access.
+
+    Both are compiler flags (`-fsanitize=address,undefined`) costing roughly 2× in speed. Run
+    the test suite with them in continuous integration.
+
+8. **How would you find which commit introduced a bug?**
+    `git bisect`. Mark a known good commit and a known bad one. Git checks out the commit
+    halfway between, and you test it. Repeat until the first bad commit is found, about log₂(n)
+    steps for n commits. `git bisect run ./test.sh` automates it, using the script's exit
+    code.
+
+9. **What makes a test flaky?**
+    Hidden dependencies: unseeded randomness, the current time or time zone, test order and
+    shared state, timing assumptions (`sleep` instead of waiting for a condition), network
+    calls, and exact float equality. Fix the cause by seeding, injecting a clock or isolating
+    state. Adding retries only hides the problem.
+
+10. **What would you log in a trading system?**
+    Structured events (key-value or JSON) with UTC timestamps. Include IDs (order, trade,
+    request) so one flow can be traced across services, the inputs behind each decision or
+    error, and the latency at each stage. Never log secrets. Alongside the logs, export metrics
+    with alerts: message rates, queue lengths, latency percentiles and memory.
+
+11. **What does a P&L explain residual tell you?**
+    P&L explain splits profit and loss into the parts predicted by the risk sensitivities
+    (delta, gamma, vega, theta). The residual is the part they do not explain. A large residual
+    points to missing risk factors, stale or wrong market data, missing or duplicated trades,
+    or moves too large for the Taylor approximation.
+
+12. **You've found the bug. What else do you do?**
+    - Add a test that fails without the fix.
+    - Add a data check or alert that would have caught it sooner.
+    - Look for the same bug elsewhere in the code.
+    - Write a short blameless postmortem: impact, cause, fix and prevention.
 
 ---
 
