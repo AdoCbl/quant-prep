@@ -121,7 +121,7 @@ Each question: question → search the index for the best chunks → re-sort the
 - The model ignores the passages.
 - A document contains hidden instructions aimed at the model (see prompt injection in section 4).
 
-For RAG where the model runs the search itself (routing, query planning, grading and repeated searches), see [agentic RAG](../ai/agentic-rag.md).
+For the full treatment (chunking strategies, indexes, re-ranking, the different RAG designs, evaluation and troubleshooting), see the [RAG page](../ai/rag.md). For RAG where the model runs the search itself, see [agentic RAG](../ai/agentic-rag.md).
 
 ### RAG vs long prompts vs fine-tuning
 | Approach | Use when |

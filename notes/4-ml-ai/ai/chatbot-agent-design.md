@@ -30,8 +30,8 @@ them all.
 
 An **order desk assistant** for internal users. It can:
 
-- answer questions about procedures from internal documents (retrieval, as in the
-  [agentic RAG page](agentic-rag.md));
+- answer questions about procedures from internal documents (retrieval, as on the
+  [RAG page](rag.md));
 - look up the status of an order (a read-only tool);
 - cancel an order, but only after a person approves it (a tool that changes something);
 - remember the conversation, so "and what about the other one?" makes sense.

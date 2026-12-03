@@ -1,15 +1,14 @@
 # Agentic RAG
 
-[Back to the AI pages](README.md) · [ML and AI index](../README.md)
+[Back to the AI pages](README.md) · [RAG overview](rag.md) · [ML and AI index](../README.md)
 
 Plain RAG (retrieval-augmented generation) searches once, pastes the results into the prompt and
 answers. Agentic RAG lets the model run the search itself: it decides whether it needs to look
 anything up, where to look, what to search for, and whether what came back is good enough to
 answer from. If it isn't, it searches again.
 
-This page assumes you know plain RAG: chunking, embeddings, hybrid search and re-ranking. If not,
-read [section 3 of the LLM page](../llm-agents/README.md#3-rag-retrieval-augmented-generation)
-first. Abbreviations are spelled out the first time they appear, and the
+Agentic RAG is one of several RAG designs. The [RAG page](rag.md) covers the pipeline and all the
+designs, and this page assumes you know it: chunking, embeddings, hybrid search and re-ranking. Abbreviations are spelled out the first time they appear, and the
 [glossary](#9-glossary) lists them all.
 
 **Contents**
