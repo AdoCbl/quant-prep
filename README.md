@@ -63,7 +63,7 @@ Each topic folder has the same shape:
 | Topic | Pages | What is covered |
 |---|---|---|
 | LLMs and agents | [README](notes/4-ml-ai/llm-agents/README.md), [real cases and tricks](notes/4-ml-ai/llm-agents/real-cases-and-tricks.md) | How LLMs work, prompting, retrieval (RAG), agents and MCP, evaluation; worked designs and practical tricks |
-| AI | [README](notes/4-ml-ai/ai/README.md), [RAG](notes/4-ml-ai/ai/rag.md), [agentic RAG](notes/4-ml-ai/ai/agentic-rag.md), [PDF extraction](notes/4-ml-ai/ai/pdf-extraction.md), [chatbot agent design](notes/4-ml-ai/ai/chatbot-agent-design.md) | RAG pipeline and designs (naive, advanced, modular, hierarchical, graph, structured-data, multimodal, conversational, corrective, agentic, long context), evaluation, troubleshooting; agentic RAG in depth; PDF extraction designs and tools; chatbot agents with the plain SDK, LangChain and LangGraph |
+| AI | [README](notes/4-ml-ai/ai/README.md), [RAG](notes/4-ml-ai/ai/rag.md), [agentic RAG](notes/4-ml-ai/ai/agentic-rag.md), [PDF extraction](notes/4-ml-ai/ai/pdf-extraction.md), [chatbot agent design](notes/4-ml-ai/ai/chatbot-agent-design.md), [loan review agent](notes/4-ml-ai/ai/loan-review-agent-design.md) | RAG pipeline and designs (naive, advanced, modular, hierarchical, graph, structured-data, multimodal, conversational, corrective, agentic, long context), evaluation, troubleshooting; agentic RAG in depth; PDF extraction designs and tools; chatbot agents with the plain SDK, LangChain and LangGraph; a loan review agent design example |
 
 ### 5. Interview — [group index](notes/5-interview/README.md)
 
