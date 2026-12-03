@@ -12,3 +12,13 @@ ANTHROPIC_API_KEY=dummy uv run --with anthropic python check_plain_sdk_agent.py 
 
 Each prints that the run paused before `cancel_order`, then that the order was cancelled after
 approval.
+
+## Evals
+
+`evals/eval_stats.py` prints every number in the statistics section of [evals.md](../evals.md):
+error bars by sample size, a paired comparison of two prompts (standard errors, bootstrap,
+McNemar), judge agreement with Cohen's kappa, and pass@k vs pass^k. No model calls.
+
+```bash
+uv run python notes/4-ml-ai/ai/scripts/evals/eval_stats.py
+```
