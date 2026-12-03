@@ -79,7 +79,7 @@ Getting clean text out is harder than it sounds. PDFs lose reading order, tables
 scrambled numbers, scanned pages need OCR (optical character recognition), and headers and footers
 repeat on every page. Use a layout-aware parser, keep tables as tables (Markdown or HTML), and
 check a sample of the output by eye. It's the least glamorous step and the one that fixes the most
-answers.
+answers. The [PDF extraction page](pdf-extraction.md) covers the designs and tools.
 
 ### Chunking
 
