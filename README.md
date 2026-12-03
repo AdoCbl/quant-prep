@@ -10,7 +10,7 @@ notes/
   1-math/          probability, statistics, linear algebra, numerical methods
   2-markets/       finance and Greeks, rates, commodities, market making, multi-asset domain
   3-programming/   Python, modern C++, data structures and algorithms, GPUs, system design, troubleshooting
-  4-ml-ai/         LLMs, agents, retrieval
+  4-ml-ai/         LLMs, agents, retrieval, agentic RAG
   5-interview/     reported questions, analytics engineering plan, behavioural
 src/quantprep/     tested Python code used by the notes
 tests/             pytest tests for src/quantprep
@@ -63,6 +63,7 @@ Each topic folder has the same shape:
 | Topic | Pages | What is covered |
 |---|---|---|
 | LLMs and agents | [README](notes/4-ml-ai/llm-agents/README.md), [real cases and tricks](notes/4-ml-ai/llm-agents/real-cases-and-tricks.md) | How LLMs work, prompting, retrieval (RAG), agents and MCP, evaluation; worked designs and practical tricks |
+| AI | [README](notes/4-ml-ai/ai/README.md), [agentic RAG](notes/4-ml-ai/ai/agentic-rag.md) | Agentic RAG: routing, query planning, retrieval tools, grading, iterative search, evaluation, troubleshooting, interview questions |
 
 ### 5. Interview — [group index](notes/5-interview/README.md)
 
