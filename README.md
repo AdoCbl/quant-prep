@@ -63,7 +63,7 @@ Each topic folder has the same shape:
 | Topic | Pages | What is covered |
 |---|---|---|
 | LLMs and agents | [README](notes/4-ml-ai/llm-agents/README.md), [real cases and tricks](notes/4-ml-ai/llm-agents/real-cases-and-tricks.md) | How LLMs work, prompting, retrieval (RAG), agents and MCP, evaluation; worked designs and practical tricks |
-| AI | [README](notes/4-ml-ai/ai/README.md), [agentic RAG](notes/4-ml-ai/ai/agentic-rag.md) | Agentic RAG: routing, query planning, retrieval tools, grading, iterative search, evaluation, troubleshooting, interview questions |
+| AI | [README](notes/4-ml-ai/ai/README.md), [agentic RAG](notes/4-ml-ai/ai/agentic-rag.md), [chatbot agent design](notes/4-ml-ai/ai/chatbot-agent-design.md) | Agentic RAG; chatbot agent design with the plain SDK, LangChain and LangGraph; agentic RAG covers routing, query planning, retrieval tools, grading, iterative search, evaluation, troubleshooting, interview questions |
 
 ### 5. Interview — [group index](notes/5-interview/README.md)
 
