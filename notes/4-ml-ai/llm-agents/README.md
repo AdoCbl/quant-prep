@@ -58,6 +58,7 @@ For real-world cases, worked designs and practical tricks, see [real-cases-and-t
 ### Adapting a model with fine-tuning
 - **Full fine-tuning**: update every weight. This is expensive.
 - **LoRA (low-rank adaptation)**: freeze the original weights and train a small add-on to each weight matrix (two thin matrices whose product is the adjustment). Only about 0.1–1% of the parameters are trained.
+- More detail (when to fine-tune, QLoRA, DPO, data, memory, working code): the [fine-tuning page](../ai/finetuning.md).
 
 ### Typical weaknesses
 - Confidently stating false things ("hallucination").

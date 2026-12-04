@@ -22,3 +22,16 @@ McNemar), judge agreement with Cohen's kappa, and pass@k vs pass^k. No model cal
 ```bash
 uv run python notes/4-ml-ai/ai/scripts/evals/eval_stats.py
 ```
+
+## Fine-tuning
+
+For [finetuning.md](../finetuning.md). `lora_math.py` prints the LoRA parameter counts and training
+memory estimates. `sft_lora.py` and `dpo_lora.py` run supervised and preference tuning with LoRA
+through TRL on a tiny random test model, so they finish on a laptop CPU in seconds (set `MODEL` and
+use a GPU for a real run).
+
+```bash
+uv run python notes/4-ml-ai/ai/scripts/finetune/lora_math.py
+uv run --with trl --with peft python notes/4-ml-ai/ai/scripts/finetune/sft_lora.py
+uv run --with trl --with peft python notes/4-ml-ai/ai/scripts/finetune/dpo_lora.py
+```

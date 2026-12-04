@@ -10,7 +10,7 @@ notes/
   1-math/          probability, statistics, linear algebra, numerical methods
   2-markets/       finance and Greeks, rates, commodities, market making, multi-asset domain
   3-programming/   Python, modern C++, data structures and algorithms, GPUs, system design, troubleshooting
-  4-ml-ai/         LLMs, agents, RAG designs, evals, chatbot agents
+  4-ml-ai/         LLMs, agents, RAG designs, evals, fine-tuning, chatbot agents
   5-interview/     reported questions, analytics engineering plan, behavioural
 src/quantprep/     tested Python code used by the notes
 tests/             pytest tests for src/quantprep
@@ -63,7 +63,7 @@ Each topic folder has the same shape:
 | Topic | Pages | What is covered |
 |---|---|---|
 | LLMs and agents | [README](notes/4-ml-ai/llm-agents/README.md), [real cases and tricks](notes/4-ml-ai/llm-agents/real-cases-and-tricks.md) | How LLMs work, prompting, retrieval (RAG), agents and MCP, evaluation; worked designs and practical tricks |
-| AI | [README](notes/4-ml-ai/ai/README.md), [RAG](notes/4-ml-ai/ai/rag.md), [agentic RAG](notes/4-ml-ai/ai/agentic-rag.md), [evals](notes/4-ml-ai/ai/evals.md), [PDF extraction](notes/4-ml-ai/ai/pdf-extraction.md), [chatbot agent design](notes/4-ml-ai/ai/chatbot-agent-design.md), [loan review agent](notes/4-ml-ai/ai/loan-review-agent-design.md) | RAG pipeline and designs (naive, advanced, modular, hierarchical, graph, structured-data, multimodal, conversational, corrective, agentic, long context), evaluation, troubleshooting; agentic RAG in depth; evals (grading, judges, statistics); PDF extraction designs and tools; chatbot agents with the plain SDK, LangChain and LangGraph; a loan review agent design example |
+| AI | [README](notes/4-ml-ai/ai/README.md), [RAG](notes/4-ml-ai/ai/rag.md), [agentic RAG](notes/4-ml-ai/ai/agentic-rag.md), [evals](notes/4-ml-ai/ai/evals.md), [fine-tuning](notes/4-ml-ai/ai/finetuning.md), [PDF extraction](notes/4-ml-ai/ai/pdf-extraction.md), [chatbot agent design](notes/4-ml-ai/ai/chatbot-agent-design.md), [loan review agent](notes/4-ml-ai/ai/loan-review-agent-design.md) | RAG pipeline and designs (naive, advanced, modular, hierarchical, graph, structured-data, multimodal, conversational, corrective, agentic, long context), evaluation, troubleshooting; agentic RAG in depth; evals (grading, judges, statistics); fine-tuning (LoRA, QLoRA, DPO); PDF extraction designs and tools; chatbot agents with the plain SDK, LangChain and LangGraph; a loan review agent design example |
 
 ### 5. Interview — [group index](notes/5-interview/README.md)
 
