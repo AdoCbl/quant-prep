@@ -1,6 +1,6 @@
 """Numbers for the LoRA and memory sections of finetuning.md. No GPU needed.
 
-Run: uv run python notes/4-ml-ai/ai/scripts/finetune/lora_math.py
+Run: uv run python notes/4-ml-ai/scripts/finetune/lora_math.py
 """
 
 import numpy as np

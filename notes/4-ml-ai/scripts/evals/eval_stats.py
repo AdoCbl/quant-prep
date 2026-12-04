@@ -1,6 +1,6 @@
 """Statistics for the worked examples on evals.md.
 
-Run: uv run python notes/4-ml-ai/ai/scripts/evals/eval_stats.py
+Run: uv run python notes/4-ml-ai/scripts/evals/eval_stats.py
 No model calls; every number on the page comes from this file.
 """
 

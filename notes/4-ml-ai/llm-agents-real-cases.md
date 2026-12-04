@@ -1,6 +1,6 @@
 # LLMs & Agents in Practice: Real Cases, Tricks and Notes
 
-This file is the companion to [README.md](README.md), which covers the concepts. This one is about what happens when you actually build these systems.
+This file is the companion to the [LLMs and agents page](llm-agents.md), which covers the concepts. This one is about what happens when you actually build these systems.
 - Part 1 lists public, real-world examples worth knowing for interviews.
 - Part 2 walks through six worked designs for a trading or bank setting, each with the details interviewers probe.
 - Part 3 collects practical tricks.

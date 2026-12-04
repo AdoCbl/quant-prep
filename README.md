@@ -62,8 +62,10 @@ Each topic folder has the same shape:
 
 | Topic | Pages | What is covered |
 |---|---|---|
-| LLMs and agents | [README](notes/4-ml-ai/llm-agents/README.md), [real cases and tricks](notes/4-ml-ai/llm-agents/real-cases-and-tricks.md) | How LLMs work, prompting, retrieval (RAG), agents and MCP, evaluation; worked designs and practical tricks |
-| AI | [README](notes/4-ml-ai/ai/README.md), [RAG](notes/4-ml-ai/ai/rag.md), [agentic RAG](notes/4-ml-ai/ai/agentic-rag.md), [evals](notes/4-ml-ai/ai/evals.md), [fine-tuning](notes/4-ml-ai/ai/finetuning.md), [PDF extraction](notes/4-ml-ai/ai/pdf-extraction.md), [chatbot agent design](notes/4-ml-ai/ai/chatbot-agent-design.md), [loan review agent](notes/4-ml-ai/ai/loan-review-agent-design.md) | RAG pipeline and designs (naive, advanced, modular, hierarchical, graph, structured-data, multimodal, conversational, corrective, agentic, long context), evaluation, troubleshooting; agentic RAG in depth; evals (grading, judges, statistics); fine-tuning (LoRA, QLoRA, DPO); PDF extraction designs and tools; chatbot agents with the plain SDK, LangChain and LangGraph; a loan review agent design example |
+| LLMs and agents | [cheatsheet](notes/4-ml-ai/llm-agents.md), [in practice](notes/4-ml-ai/llm-agents-real-cases.md) | How LLMs work, prompting, retrieval (RAG), agents and MCP, evaluation; real cases and practical tricks |
+| RAG | [RAG](notes/4-ml-ai/rag.md), [agentic RAG](notes/4-ml-ai/agentic-rag.md) | Pipeline and designs (naive, advanced, modular, hierarchical, graph, structured-data, multimodal, conversational, corrective, agentic, long context), measuring, troubleshooting; agentic RAG in depth |
+| Evals and fine-tuning | [evals](notes/4-ml-ai/evals.md), [fine-tuning](notes/4-ml-ai/finetuning.md) | Test sets, graders, model judges, eval statistics; when to fine-tune, LoRA, QLoRA, DPO, runnable TRL examples |
+| Building AI systems | [PDF extraction](notes/4-ml-ai/pdf-extraction.md), [chatbot agent design](notes/4-ml-ai/chatbot-agent-design.md), [loan review agent](notes/4-ml-ai/loan-review-agent-design.md) | PDF extraction designs and tools; chatbot agents with the plain SDK, LangChain and LangGraph; a loan review agent design example |
 
 ### 5. Interview — [group index](notes/5-interview/README.md)
 

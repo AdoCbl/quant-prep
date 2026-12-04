@@ -1,6 +1,6 @@
 # Design Example: A Loan Review Agent
 
-[Back to the AI pages](README.md) · [ML and AI index](../README.md)
+[Back to the ML and AI index](README.md)
 
 A worked system design: an agent that reads a borrower's application file (around 300 pages of
 financial statements, tax returns, bank statements, appraisals and legal documents), analyses it,

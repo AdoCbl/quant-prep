@@ -1,6 +1,6 @@
 # PDF Extraction
 
-[Back to the AI pages](README.md) · [RAG](rag.md) · [ML and AI index](../README.md)
+[Back to the ML and AI index](README.md) · [RAG](rag.md)
 
 Getting clean text, tables and numbers out of PDFs is the unglamorous first step of almost every
 document system: RAG, data pipelines that read reports, contract review, invoice processing. It's
@@ -150,7 +150,7 @@ PDF ─► split pages ─► classify each page
 
 The examples run on a small test PDF. Page 1 is born-digital, with a centred title, two columns of
 text, a ruled table and a footer. Page 2 is a picture of page 1, like a scan. The scripts are in
-[scripts/pdf/](scripts/pdf/).
+[scripts/pdf/](scripts/pdf).
 
 **Text layer and scan detection with pypdf.** Count the characters on each page to find pages that
 need OCR:
@@ -472,7 +472,7 @@ Extraction fails quietly, so build in checks that fail loudly:
 
 ## 9. How the examples were run
 
-The scripts are in [scripts/pdf/](scripts/pdf/). `make_sample.py` builds the test PDF with
+The scripts are in [scripts/pdf/](scripts/pdf). `make_sample.py` builds the test PDF with
 reportlab and PyMuPDF. The pypdf (7.2), pdfplumber (0.11) and PyMuPDF (2.2) examples, and
 `pdftotext -layout`, ran on it, and the outputs above are copied from those runs. The vision-model
 request was not sent to the API: `check_vision_request.py` sends it to a fake transport to confirm the

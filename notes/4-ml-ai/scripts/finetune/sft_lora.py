@@ -4,7 +4,7 @@ Defaults to a tiny random test model so it runs on a laptop CPU in seconds; the 
 meaningless, the point is that the code path works. For a real run set MODEL to a small
 instruction model (for example a 0.5B to 8B chat model) and use a GPU.
 
-Run: uv run --with trl --with peft python notes/4-ml-ai/ai/scripts/finetune/sft_lora.py
+Run: uv run --with trl --with peft python notes/4-ml-ai/scripts/finetune/sft_lora.py
 """
 
 import os

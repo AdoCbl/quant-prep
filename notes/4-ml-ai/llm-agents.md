@@ -2,7 +2,7 @@
 
 Every abbreviation is spelled out the first time it appears. The glossary at the end lists them all.
 
-For real-world cases, worked designs and practical tricks, see [real-cases-and-tricks.md](real-cases-and-tricks.md).
+For real-world cases, worked designs and practical tricks, see [real-cases-and-tricks.md](llm-agents-real-cases.md).
 
 ## 1. How a large language model (LLM) works
 
@@ -58,7 +58,7 @@ For real-world cases, worked designs and practical tricks, see [real-cases-and-t
 ### Adapting a model with fine-tuning
 - **Full fine-tuning**: update every weight. This is expensive.
 - **LoRA (low-rank adaptation)**: freeze the original weights and train a small add-on to each weight matrix (two thin matrices whose product is the adjustment). Only about 0.1–1% of the parameters are trained.
-- More detail (when to fine-tune, QLoRA, DPO, data, memory, working code): the [fine-tuning page](../ai/finetuning.md).
+- More detail (when to fine-tune, QLoRA, DPO, data, memory, working code): the [fine-tuning page](finetuning.md).
 
 ### Typical weaknesses
 - Confidently stating false things ("hallucination").
@@ -122,7 +122,7 @@ Each question: question → search the index for the best chunks → re-sort the
 - The model ignores the passages.
 - A document contains hidden instructions aimed at the model (see prompt injection in section 4).
 
-For the full treatment (chunking strategies, indexes, re-ranking, the different RAG designs, evaluation and troubleshooting), see the [RAG page](../ai/rag.md). For RAG where the model runs the search itself, see [agentic RAG](../ai/agentic-rag.md). For measuring any of this (test sets, graders, model judges, statistics), see [evals](../ai/evals.md).
+For the full treatment (chunking strategies, indexes, re-ranking, the different RAG designs, evaluation and troubleshooting), see the [RAG page](rag.md). For RAG where the model runs the search itself, see [agentic RAG](agentic-rag.md). For measuring any of this (test sets, graders, model judges, statistics), see [evals](evals.md).
 
 ### RAG vs long prompts vs fine-tuning
 | Approach | Use when |

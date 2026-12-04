@@ -1,6 +1,6 @@
 # Designing a Chatbot Agent
 
-[Back to the AI pages](README.md) · [ML and AI index](../README.md)
+[Back to the ML and AI index](README.md)
 
 This page walks through designing a chatbot that can take actions, then builds the same bot three
 ways: with the plain model SDK (the "standard" way, where you write the loop yourself), with
@@ -491,7 +491,7 @@ Common problems and fixes:
   [Writing effective tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents),
   [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)
 
-**How the code was checked.** The three versions are in [scripts/](scripts/). The LangChain
+**How the code was checked.** The three versions are in [scripts/](scripts). The LangChain
 (1.5) and LangGraph (1.2) versions were run against a scripted fake chat model, and the plain SDK
 version against a mocked API client, so no real model was called. In all three, the run paused
 before `cancel_order`, resumed on approval, and the order ended up cancelled.

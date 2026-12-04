@@ -3,7 +3,7 @@
 Same tiny test model as sft_lora.py, so it runs on CPU; in practice you start from the
 supervised fine-tuned model and use real preference pairs.
 
-Run: uv run --with trl --with peft python notes/4-ml-ai/ai/scripts/finetune/dpo_lora.py
+Run: uv run --with trl --with peft python notes/4-ml-ai/scripts/finetune/dpo_lora.py
 """
 
 import os

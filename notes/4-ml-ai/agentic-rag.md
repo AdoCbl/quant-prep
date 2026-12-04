@@ -1,6 +1,6 @@
 # Agentic RAG
 
-[Back to the AI pages](README.md) · [RAG overview](rag.md) · [ML and AI index](../README.md)
+[Back to the ML and AI index](README.md) · [RAG overview](rag.md)
 
 Plain RAG (retrieval-augmented generation) searches once, pastes the results into the prompt and
 answers. Agentic RAG lets the model run the search itself: it decides whether it needs to look
