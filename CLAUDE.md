@@ -1,20 +1,25 @@
 # CLAUDE.md
 
-Interview-prep repo for Quant Researcher and Quant Developer roles. See README.md for layout.
+Interview-prep wiki for Quant Researcher and Quant Developer roles. See README.md for layout.
 
 ## Commands
 - Python: `uv sync`, `uv run pytest`, `uv run ruff check .`
-- C++: `make -C cpp test` (C++20, clang++, header-only code in `cpp/src`, one test executable per `cpp/tests/*.cpp`)
+- C++: `make -C code/cpp test` (C++20, clang++, header-only code in `code/cpp`, one test executable per `code/cpp/test_*.cpp`)
+- Links: `uv run python tools/check_links.py` (every relative link and #anchor must resolve; run after any rename or heading change)
 
 ## Conventions
-- Notes live in `notes/<group>/<topic>/README.md` (groups: 1-math, 2-markets, 3-programming, 4-ml-ai,
-  5-interview). Deeper pages sit beside the README; figures in `img/`, figure and check code in
-  `scripts/`. Add every new page to the main README index and its group README.
-- Exception: `notes/4-ml-ai/` is flat. Its pages sit directly in the group folder (no topic
-  subfolders), its README is the only index, and its code is in `notes/4-ml-ai/scripts/`.
+- Notes are flat: `notes/<group>/<page>.md` (groups: 1-math, 2-markets, 3-programming, 4-ml-ai,
+  5-interview). No topic subfolders. Deeper pages share the topic prefix (`rates.md`,
+  `rates-sabr.md`). Figures go in `notes/<group>/img/`, figure and check code in `notes/<group>/scripts/`.
+- The main README is the only index. Add every new page there; there are no group READMEs.
+- Each page: H1 title, `[Back to the index](../../README.md#<group-anchor>)`, short intro, numbered
+  sections, interview questions, glossary.
+- One home per idea. If a topic is covered in depth on one page, other pages give a one-line summary
+  and a link, never a second copy (tables, code or explanations).
 - Each problem: statement, solution, key insight, common follow-ups.
-- Every implementation in `src/quantprep` or `cpp/src` gets a test that checks a known identity or
-  closed form (e.g. put-call parity, MC vs analytic price), not just "runs without error".
+- Reusable tested code lives in `code/python/quantprep` (tests in `code/python/tests`) or `code/cpp`.
+  Every implementation gets a test that checks a known identity or closed form (e.g. put-call parity,
+  MC vs analytic price), not just "runs without error". List new modules in `code/README.md`.
 - When helping practice: give hints before full solutions unless asked; for brainteasers, ask for
   the user's answer first.
 - Prefer numpy-vectorised Python; seed RNGs (`np.random.default_rng(seed)`) in tests.

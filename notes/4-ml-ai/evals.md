@@ -1,6 +1,6 @@
 # Evals: measuring LLM systems
 
-[Back to the ML and AI index](README.md)
+[Back to the index](../../README.md#4-ml-and-ai)
 
 An eval is a repeatable test of an AI system: a set of inputs, a way to grade each output, and a
 number at the end. Without one, every prompt change is a guess. With one, you can tell whether a

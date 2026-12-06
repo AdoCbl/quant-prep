@@ -1,8 +1,10 @@
-# LLMs, Agents, RAG & MCP Cheatsheet
+# LLMs, Agents, RAG and MCP: Cheatsheet
+
+[Back to the index](../../README.md#4-ml-and-ai)
 
 Every abbreviation is spelled out the first time it appears. The glossary at the end lists them all.
 
-For real-world cases, worked designs and practical tricks, see [real-cases-and-tricks.md](llm-agents-real-cases.md).
+For real-world cases, worked designs and practical tricks, see [LLMs and agents in practice](llm-agents-real-cases.md).
 
 ## 1. How a large language model (LLM) works
 
@@ -98,31 +100,11 @@ Preparation:  documents → extract text → split into chunks → convert each 
 Each question: question → search the index for the best chunks → re-sort them → put them in the prompt → model answers with citations
 ```
 
-| Step | What to decide |
-|---|---|
-| **Splitting into chunks** | Chunks are usually 200–1,000 tokens. Split on document structure (headings, sections) rather than blindly, and never split a table. Attach the document title and section to each chunk. Better still, add a one-sentence note on where the chunk sits in its document. |
-| **Embeddings** | An *embedding model* turns text into a vector so that similar meanings get nearby vectors. Similarity is usually *cosine similarity*: the cosine of the angle between two vectors (1 means the same direction). |
-| **Vector search** | Comparing the question with every chunk is too slow for millions of chunks. *Approximate nearest-neighbour* indexes find almost the closest vectors much faster, trading a little accuracy for speed. One example is a graph-based index called HNSW (hierarchical navigable small world). |
-| **Keyword search** | Classic word-matching search (the standard formula is called BM25). It catches exact terms that vectors miss: tickers, bond identifiers, product codes, numbers. |
-| **Combining both** | Run keyword and vector search and merge the two ranked lists. The usual method gives each document a score of 1/(60 + its rank) in each list and adds the scores up. This is "reciprocal rank fusion". |
-| **Re-ranking** | A slower, more accurate model reads the question and each candidate chunk *together* and scores how relevant the chunk is. Run it only on the top ~50 results. |
-| **Improving the question** | Rewrite vague questions, search with several phrasings, and filter by fields such as date, issuer or desk. |
-| **Answering** | Instruct the model: "Answer only from the passages below, cite the passage numbers, and say so if the answer isn't there." |
-
-### How to measure quality
-- **Search quality**: of the passages that should have been found, what fraction appear in the top k results ("recall at k")? Also check how high the first correct passage ranks.
-- **Answer quality**: is every claim supported by the retrieved passages ("faithfulness")? Does it answer the question? Are the citations correct?
-- Build a labelled test set: question → which documents are relevant → the correct answer.
-
-### Common reasons RAG fails
-- Bad chunk boundaries, for example a table cut in half.
-- The right passage isn't in the top results.
-- The index is out of date.
-- Documents contradict each other.
-- The model ignores the passages.
-- A document contains hidden instructions aimed at the model (see prompt injection in section 4).
-
-For the full treatment (chunking strategies, indexes, re-ranking, the different RAG designs, evaluation and troubleshooting), see the [RAG page](rag.md). For RAG where the model runs the search itself, see [agentic RAG](agentic-rag.md). For measuring any of this (test sets, graders, model judges, statistics), see [evals](evals.md).
+The decisions inside each step (chunk size and boundaries, embeddings, vector and keyword search,
+reciprocal rank fusion, re-ranking, query rewriting), how to measure retrieval and answers, and why
+RAG fails are all on the [RAG page](rag.md). For RAG where the model runs the search itself, see
+[agentic RAG](agentic-rag.md). For measuring any of this (test sets, graders, model judges,
+statistics), see [evals](evals.md).
 
 ### RAG vs long prompts vs fine-tuning
 | Approach | Use when |

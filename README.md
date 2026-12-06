@@ -1,98 +1,106 @@
 # Quant Interview Prep
 
-Notes, worked problems and tested code for **Quant Researcher (QR)** and **Quant Developer (QD)** interviews.
-Every code snippet in the notes is runnable, and the outputs shown come from a real run.
+A wiki of notes, worked problems and tested code for **quant researcher** and **quant developer**
+interviews. Every code snippet in the notes is runnable, and the outputs shown come from a real run.
 
-## Repository layout
+## How it is organised
 
 ```
-notes/
-  1-math/          probability, statistics, linear algebra, numerical methods
-  2-markets/       finance and Greeks, rates, commodities, market making, multi-asset domain
-  3-programming/   Python, modern C++, data structures and algorithms, GPUs, system design, troubleshooting
-  4-ml-ai/         LLMs, agents, RAG designs, evals, fine-tuning, chatbot agents
-  5-interview/     reported questions, analytics engineering plan, behavioural
-src/quantprep/     tested Python code used by the notes
-tests/             pytest tests for src/quantprep
-cpp/               tested C++ code (header-only src/, one test per tests/*.cpp)
+README.md        this index: the only list of pages
+notes/           the wiki, one folder per group, pages sit directly in the folder
+  1-math/
+  2-markets/
+  3-programming/
+  4-ml-ai/
+  5-interview/
+    <page>.md      one page per topic; deeper pages share the topic's prefix (rates.md, rates-sabr.md)
+    img/           figures for the group's pages, light and dark versions
+    scripts/       code that draws the figures or checks the numbers on a page
+code/            tested implementations the notes link to (see code/README.md)
+tools/           repository checks (link checker)
 ```
 
-Each topic folder has the same shape:
+Each page starts with a short intro, then numbered sections, interview questions with answers, and
+a glossary. Where a topic is covered in depth on one page, other pages give a one-line summary
+and link to it instead of repeating it.
 
-| Item | What it holds |
+## 1. Math
+
+| Page | What it covers |
 |---|---|
-| `README.md` | The main page for the topic |
-| `<subtopic>.md` | Deeper pages, linked from the topic README |
-| `img/` | Figures, in light and dark versions |
-| `scripts/` | Code that regenerates the figures or checks the code on the page |
+| [Probability](notes/1-math/probability.md) | Toolkit (linearity, indicators, first-step analysis, Bayes, martingales), distributions and identities, 14 classic problems checked by simulation |
+| [Statistics](notes/1-math/statistics.md) | Sampling distributions, estimators, hypothesis tests, regression, regularisation, time series, covariance shrinkage, Bayesian basics |
+| [Linear algebra](notes/1-math/linear-algebra.md) | Positive semi-definite matrices, Cholesky and correlation repair, least squares and conditioning, PCA of curve moves |
+| [Numerical methods](notes/1-math/numerical-methods.md) | Bisection, Newton, Brent, gradient descent vs Newton, calibration with Levenberg-Marquardt |
 
-## Index
+## 2. Markets
 
-### 1. Math — [group index](notes/1-math/README.md)
+| Page | What it covers |
+|---|---|
+| [Finance](notes/2-markets/finance.md) | Returns, Sharpe ratio, VaR and Expected Shortfall, portfolio theory, options, bond basics, trading costs |
+| [Greeks](notes/2-markets/greeks.md) | Each Greek's formula and meaning, with plots against spot, time and volatility |
+| [Interest rates](notes/2-markets/rates.md) | Curves, swaps, DV01 and bucketed risk, carry and roll-down, curve trades, swaptions, Hull-White, electronic swaps markets |
+| [SABR](notes/2-markets/rates-sabr.md) | The smile model: Hagan's formula, what each parameter does, calibration, hedging, where it breaks |
+| [LMM](notes/2-markets/rates-lmm.md) | The forward market model: volatility and correlation, swaptions, smile, Bermudans, comparison with Hull-White |
+| [Rates futures](notes/2-markets/rates-futures.md) | Treasury futures (cheapest to deliver, basis, implied repo) and SOFR futures (strip, convexity) |
+| [Commodities](notes/2-markets/commodities.md) | Cost of carry, contango and backwardation, roll yield, storage, crack/spark/crush spreads, mean reversion, cross hedging, negative prices |
+| [Market making](notes/2-markets/market-making.md) | Order book, adverse selection, inventory quoting, microprice, RFQ pricing, risk controls, optimal execution, pairs trading, markouts |
+| [Trading operations](notes/2-markets/trading-operations.md) | Trade lifecycle, futures margin, P&L methods, reconciliation, equity index, energy, FX, crypto, options P&L explain, coding exercises |
 
-| Topic | Pages | What is covered |
-|---|---|---|
-| Probability | [README](notes/1-math/probability/README.md) | Toolkit (linearity, indicators, first-step analysis, Bayes, martingales), distributions, 14 classic problems checked by simulation |
-| Statistics | [README](notes/1-math/statistics/README.md) | Distributions, estimators, hypothesis tests, regression, regularisation, time series, PCA, Bayesian basics |
-| Linear algebra | [README](notes/1-math/linear-algebra/README.md) | Positive semi-definite matrices, Cholesky and correlation repair, least squares and conditioning, PCA of curve moves |
-| Numerical methods | [README](notes/1-math/numerical-methods/README.md) | Bisection, Newton, Brent, gradient descent vs Newton, calibration with Levenberg-Marquardt |
+## 3. Programming
 
-### 2. Markets — [group index](notes/2-markets/README.md)
+| Page | What it covers |
+|---|---|
+| [Python](notes/3-programming/python.md) | Data model, functions and generators, concurrency, performance, NumPy and pandas, numerical gotchas, classic implementations |
+| [Python idioms](notes/3-programming/python-idioms.md) | Modelling with types, built-ins that replace loops, error handling, design patterns, live-coding habits |
+| [Python references and copies](notes/3-programming/python-copies.md) | Names as labels, mutability, argument passing, shallow vs deep copies, seven traps, NumPy views, pandas Copy-on-Write |
+| [Python internals](notes/3-programming/python-internals.md) | How int, list, dict, str, deque, heapq, sorting and the interpreter are implemented; memory management, descriptors, the GIL |
+| [C++ basics](notes/3-programming/cpp-basics.md) | Build model, types, pointers, classes, inheritance, templates, casts, object layout, tools |
+| [Modern C++](notes/3-programming/cpp-modern.md) | Runnable programs: move semantics, smart pointers, forwarding, lambdas, constexpr, concepts, optional/variant/expected, ranges, memory model, allocations, coroutines, undefined behaviour |
+| [C++20](notes/3-programming/cpp20.md) | Reference for what C++20 added: concepts, ranges, coroutines, modules, `<=>`, compile-time features, library additions, compiler support |
+| [C++ standard library internals](notes/3-programming/cpp-stl-internals.md) | How vector, string, deque, map, unordered_map, sort, shared_ptr and function work; the one container summary table |
+| [Data structures and algorithms](notes/3-programming/algorithms.md) | Pattern picker, two pointers, sliding window, heaps, graphs, intervals, DP, trading-flavoured problems, built-in costs |
+| [Algorithms in C++](notes/3-programming/algorithms-cpp.md) | The same patterns in C++, the bugs interviewers look for, VWAP, order book, Fenwick tree, low-latency habits |
+| [Complexity](notes/3-programming/complexity.md) | Counting loops, recursion, amortised and expected cost, lower bounds, measuring, hidden Python costs |
+| [GPUs and CUDA](notes/3-programming/gpu-cuda.md) | GPU hardware, the CUDA model, coalescing, reductions, occupancy, roofline, Monte Carlo and matrix-multiply kernels, precision |
+| [System design](notes/3-programming/system-design.md) | Framework, latency numbers, building blocks, market-making system, feed handler, kdb+ tick, matching engine, backtester |
+| [System design, worked example](notes/3-programming/system-design-example.md) | A real-time risk and P&L service from requirements to deep dives, with a runnable prototype |
+| [Troubleshooting](notes/3-programming/troubleshooting.md) | Debugging method, wrong numbers, data checks, profiling, leaks, races, sanitizers, git bisect, flaky tests, incidents |
 
-| Topic | Pages | What is covered |
-|---|---|---|
-| Finance | [README](notes/2-markets/finance/README.md), [Greeks](notes/2-markets/finance/greeks.md) | Returns, Sharpe ratio, VaR and Expected Shortfall, portfolio theory, options, bonds, trading costs; Greeks with plots against spot, time and volatility |
-| Interest rates | [README](notes/2-markets/rates/README.md), [SABR](notes/2-markets/rates/sabr.md), [LMM](notes/2-markets/rates/lmm.md), [futures](notes/2-markets/rates/futures.md) | Curves, swaps, DV01, carry and roll-down, curve trades, swaptions, Hull-White; SABR and LMM deep dives; Treasury and SOFR futures |
-| Commodities | [README](notes/2-markets/commodities/README.md) | Cost of carry, contango and backwardation, roll yield, gas storage, crack/spark/crush spreads, mean reversion, cross hedging, negative prices |
-| Market making | [README](notes/2-markets/market-making/README.md) | Order book, adverse selection, inventory quoting, microprice, RFQ pricing, risk controls, optimal execution, pairs trading, markouts |
-| Multi-asset domain | [README](notes/2-markets/domain/README.md) | Trade lifecycle, futures and margin, P&L methods, reconciliation, equity index, energy, FX, crypto, options P&L explain, coding exercises |
+## 4. ML and AI
 
-### 3. Programming — [group index](notes/3-programming/README.md)
+| Page | What it covers |
+|---|---|
+| [LLMs and agents](notes/4-ml-ai/llm-agents.md) | Start here: how LLMs work, prompting, RAG in brief, agents and MCP, finance uses, interview questions |
+| [LLMs and agents in practice](notes/4-ml-ai/llm-agents-real-cases.md) | Public cases, six worked designs for a trading or bank setting, practical tricks |
+| [RAG](notes/4-ml-ai/rag.md) | The pipeline, chunking, embeddings, hybrid search, re-ranking, the main designs, building and measuring one, troubleshooting |
+| [Agentic RAG](notes/4-ml-ai/agentic-rag.md) | Routing, query planning, retrieval tools, grading and iterative search; a reference design and worked build |
+| [Evals](notes/4-ml-ai/evals.md) | Test sets, graders, model judges and their biases, eval statistics with worked numbers, online evaluation |
+| [Fine-tuning](notes/4-ml-ai/finetuning.md) | When to fine-tune, LoRA and QLoRA with memory numbers, data, DPO, runnable TRL examples |
+| [PDF extraction](notes/4-ml-ai/pdf-extraction.md) | Eight extraction designs, real output from four libraries, a schema-checked vision-model call, validation |
+| [Chatbot agent design](notes/4-ml-ai/chatbot-agent-design.md) | One tool-using bot built three ways: plain SDK, LangChain, LangGraph; how to choose; production checklist |
+| [Loan review agent](notes/4-ml-ai/loan-review-agent-design.md) | A worked design: who decides what, the workflow, loan sizing, explainability, evaluation, failure modes |
 
-| Topic | Pages | What is covered |
-|---|---|---|
-| Python | [README](notes/3-programming/python/README.md), [features and tricks](notes/3-programming/python/senior-features-and-tricks.md), [references and copies](notes/3-programming/python/references-and-copies.md), [internals](notes/3-programming/python/internals.md) | Data model, concurrency, performance, NumPy and pandas; live-coding habits; aliasing; how built-in types are implemented |
-| C++ | [basics](notes/3-programming/cpp/basics.md), [modern C++](notes/3-programming/cpp/README.md), [C++20](notes/3-programming/cpp/cpp20.md), [standard library internals](notes/3-programming/cpp/stl-internals.md) | Build model, types, pointers, classes, inheritance, templates, casts, layout; move semantics, smart pointers, forwarding, lambdas, constexpr, concepts, optional/variant/expected, ranges, memory model, false sharing, allocations, coroutines, undefined behaviour; C++20 concepts, ranges, coroutines, modules, `<=>`, constexpr and library additions; how vector, string, deque, map, unordered_map, sort, shared_ptr and function are implemented |
-| Data structures and algorithms | [README](notes/3-programming/dsa/README.md), [C++ version](notes/3-programming/dsa/cpp.md), [complexity](notes/3-programming/dsa/complexity.md) | Pattern picker, two pointers, sliding window, heaps, graphs, intervals, DP, trading-flavoured problems; complexity analysis |
-| GPUs and CUDA | [README](notes/3-programming/gpu-cuda/README.md) | GPU hardware, the CUDA model, memory coalescing, reductions, occupancy, roofline, Monte Carlo and matrix-multiply kernels, precision |
-| System design | [README](notes/3-programming/system-design/README.md), [worked example](notes/3-programming/system-design/worked-example.md) | Framework, latency numbers, risk service, market-making system, feed handler, kdb+ tick, matching engine, backtester |
-| Troubleshooting | [README](notes/3-programming/troubleshooting/README.md) | Debugging method, wrong numbers, data checks, profiling, leaks, races, sanitizers, git bisect, flaky tests, incidents |
+## 5. Interview
 
-### 4. ML and AI — [group index](notes/4-ml-ai/README.md)
+| Page | What it covers |
+|---|---|
+| [Reported questions](notes/5-interview/reported-questions.md) | A typical process and 48 publicly reported questions with worked solutions checked by code |
+| [Analytics engineering](notes/5-interview/analytics-engineering.md) | 10-day plan, analytic vs bumped Greeks, a tested risk engine, bitemporal data, CI/CD and containers, on-call, mock questions |
+| [Behavioural](notes/5-interview/behavioural.md) | What firms mean by fit, STAR answers, the six-story bank, question bank, red flags, questions to ask |
 
-| Topic | Pages | What is covered |
-|---|---|---|
-| LLMs and agents | [cheatsheet](notes/4-ml-ai/llm-agents.md), [in practice](notes/4-ml-ai/llm-agents-real-cases.md) | How LLMs work, prompting, retrieval (RAG), agents and MCP, evaluation; real cases and practical tricks |
-| RAG | [RAG](notes/4-ml-ai/rag.md), [agentic RAG](notes/4-ml-ai/agentic-rag.md) | Pipeline and designs (naive, advanced, modular, hierarchical, graph, structured-data, multimodal, conversational, corrective, agentic, long context), measuring, troubleshooting; agentic RAG in depth |
-| Evals and fine-tuning | [evals](notes/4-ml-ai/evals.md), [fine-tuning](notes/4-ml-ai/finetuning.md) | Test sets, graders, model judges, eval statistics; when to fine-tune, LoRA, QLoRA, DPO, runnable TRL examples |
-| Building AI systems | [PDF extraction](notes/4-ml-ai/pdf-extraction.md), [chatbot agent design](notes/4-ml-ai/chatbot-agent-design.md), [loan review agent](notes/4-ml-ai/loan-review-agent-design.md) | PDF extraction designs and tools; chatbot agents with the plain SDK, LangChain and LangGraph; a loan review agent design example |
-
-### 5. Interview — [group index](notes/5-interview/README.md)
-
-| Topic | Pages | What is covered |
-|---|---|---|
-| Reported questions | [README](notes/5-interview/interview-questions/README.md) | A typical process and 48 publicly reported questions with worked solutions checked by code |
-| Analytics engineering | [README](notes/5-interview/analytics-dev/README.md) | 10-day plan, analytic vs bumped Greeks, a tested risk engine, bitemporal data, CI/CD and containers, on-call, mock questions |
-| Behavioural | [README](notes/5-interview/behavioral/README.md), [culture fit](notes/5-interview/behavioral/culture-fit.md) | What firms look for, STAR answers, question bank, red flags, questions to ask |
-
-Not written yet: brainteasers, stochastic calculus, machine learning, kdb+/q.
+Not written yet: brainteasers, stochastic calculus, classical machine learning, kdb+/q.
 
 ## Code
 
-| Package | What it holds | Tests | Used by |
-|---|---|---|---|
-| `src/quantprep/pricing/` | Black-Scholes price and Greeks | `tests/test_black_scholes.py` | finance, numerical methods |
-| `src/quantprep/numerics/` | Root finding and optimisation | `tests/test_numerics.py` | numerical methods |
-| `src/quantprep/classics/` | Hash map, heap, LRU cache, trie, union-find, streaming statistics, binary search | `tests/test_classics.py` | Python, DSA |
-| `src/quantprep/systems/` | Order book with price-time priority | `tests/test_order_book.py` | DSA, system design, market making |
-| `src/quantprep/analytics/` | Risk and scenario engine | `tests/test_risk_engine.py` | analytics engineering |
-| `cpp/src/` | Lock-free ring buffer | `cpp/tests/test_ring_buffer.cpp` | system design |
-
-## Commands
+Tested implementations live in [`code/`](code/README.md): a Python package (`quantprep`) with
+pricing, numerics, classic data structures, an order book and a risk engine, plus a C++ ring buffer.
+Each is checked against a known answer.
 
 ```bash
-uv sync                 # install Python dependencies
-uv run pytest           # run Python tests
-uv run ruff check .     # lint
-make -C cpp test        # build and run C++ tests
+uv sync                          # install Python dependencies
+uv run pytest                    # Python tests
+uv run ruff check .              # lint
+make -C code/cpp test            # C++ tests
+uv run python tools/check_links.py   # every link and section anchor in the wiki resolves
 ```
