@@ -15,7 +15,6 @@ import pytest
 
 from quantprep.classics.binary_search import (
     binary_search,
-    bisect_root,
     count_in_range,
     first_true,
     isqrt,
@@ -29,7 +28,6 @@ from quantprep.classics.lru_cache import LRUCache, LRUCacheOrdered, lru_memoize
 from quantprep.classics.streaming import RunningMeanVar, RunningMedian, sliding_window_max
 from quantprep.classics.trie import Trie
 from quantprep.classics.union_find import UnionFind
-from quantprep.pricing.black_scholes import bs_price
 
 
 # ---------- hash map ----------
@@ -89,13 +87,6 @@ def test_search_rotated():
         for x in range(-1, 41):
             i = search_rotated(a, x)
             assert (i == -1 and x not in a) or a[i] == x
-
-
-def test_bisect_root_recovers_implied_vol():
-    S, K, T, r, true_vol = 100.0, 105.0, 0.75, 0.04, 0.27
-    price = bs_price(S, K, T, r, true_vol)
-    vol = bisect_root(lambda v: bs_price(S, K, T, r, v) - price, 1e-4, 5.0, tol=1e-12)
-    assert abs(vol - true_vol) < 1e-8
 
 
 # ---------- LRU cache ----------

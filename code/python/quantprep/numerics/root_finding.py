@@ -92,8 +92,12 @@ def safeguarded_newton(f: Fn, df: Fn, lo: float, hi: float, x0: float | None = N
     using the sign of f at each new point. (Brent's method, scipy.optimize.brentq, uses the
     same idea without needing a derivative.)
     """
-    f_lo = f(lo)
-    if f_lo * f(hi) > 0:
+    f_lo, f_hi = f(lo), f(hi)
+    if f_lo == 0:
+        return RootResult(lo, 0, True)
+    if f_hi == 0:
+        return RootResult(hi, 0, True)
+    if f_lo * f_hi > 0:
         raise ValueError("f(lo) and f(hi) must have opposite signs")
     x = 0.5 * (lo + hi) if x0 is None else min(max(x0, lo), hi)
     for i in range(1, max_iter + 1):

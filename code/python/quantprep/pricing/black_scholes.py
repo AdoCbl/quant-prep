@@ -1,4 +1,4 @@
-"""Black-Scholes pricing for European options (seed example)."""
+"""Black-Scholes price and vega for European options (no dividends)."""
 
 from math import exp, log, sqrt
 

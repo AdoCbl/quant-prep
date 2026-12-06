@@ -1,4 +1,13 @@
-// Single-producer single-consumer lock-free ring buffer (seed example).
+// Single-producer, single-consumer (SPSC) lock-free ring buffer.
+//
+// One thread calls push, one other thread calls pop. No locks: each index is written by only
+// one thread, and release/acquire ordering publishes the slot contents together with the index.
+// - head_ is written by the producer, tail_ by the consumer.
+// - The producer stores the element, then head_ with release; the consumer loads head_ with
+//   acquire, so it sees the element. The same pairing on tail_ tells the producer a slot is free.
+// - The indices only grow; the slot is index & (N - 1), so N must be a power of two.
+// - head_ and tail_ sit on separate cache lines so the two threads don't fight over one line
+//   ("false sharing").
 #pragma once
 #include <array>
 #include <atomic>
@@ -7,10 +16,10 @@
 
 template <typename T, std::size_t N>
 class SpscRingBuffer {
-    static_assert((N & (N - 1)) == 0, "N must be a power of two");
+    static_assert(N > 0 && (N & (N - 1)) == 0, "N must be a power of two");
 
 public:
-    bool push(const T& v) {
+    bool push(const T& v) {  // producer thread only
         auto head = head_.load(std::memory_order_relaxed);
         if (head - tail_.load(std::memory_order_acquire) == N) return false;  // full
         buf_[head & (N - 1)] = v;
@@ -18,7 +27,7 @@ public:
         return true;
     }
 
-    std::optional<T> pop() {
+    std::optional<T> pop() {  // consumer thread only
         auto tail = tail_.load(std::memory_order_relaxed);
         if (tail == head_.load(std::memory_order_acquire)) return std::nullopt;  // empty
         T v = buf_[tail & (N - 1)];

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import product
 from types import MappingProxyType
@@ -124,7 +124,8 @@ SPOT_REL, VOL_BUMP, RATE_BUMP = 0.01, 0.01, 0.0001
 def bump_greeks(inst: Instrument, m: Market) -> dict[str, float]:
     """Central-difference sensitivities, reported in the same units as ``analytic_greeks``.
 
-    dollar_delta / dollar_gamma are per 1% move; dv01 is the PV change for +1 bp in rates.
+    Spot is bumped by 1% either side, vol by 1 point, rate by 1 bp; delta, gamma, vega and rho
+    are then scaled back to "per 1.00" units. dv01 is the PV change for +1 bp in rates.
     """
     name = inst.underlying
     s = m.spots.get(name)
@@ -154,8 +155,8 @@ def book_risk(positions: list[Position], m: Market) -> dict[str, dict[str, float
     return {b: dict(v) for b, v in agg.items()}
 
 
-def scenario_grid(positions: list[Position], m: Market, spot_moves: list[float],
-                  vol_moves: list[float], rate_moves: list[float] = (0.0,)
+def scenario_grid(positions: list[Position], m: Market, spot_moves: Sequence[float],
+                  vol_moves: Sequence[float], rate_moves: Sequence[float] = (0.0,)
                   ) -> dict[tuple[float, float, float], float]:
     """Full-revaluation P&L for every (relative spot move, vol move, rate move)."""
     base = sum(p.quantity * p.instrument.pv(m) for p in positions)

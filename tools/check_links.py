@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LINK = re.compile(r'(?:\]\(|(?:src|srcset|href)=")([^)"\s]+)')
+INLINE_CODE = re.compile(r"`[^`\n]+`")
 FENCE = re.compile(r"^(```|~~~).*?^\1", re.DOTALL | re.MULTILINE)
 
 
@@ -35,7 +36,7 @@ def main() -> int:
     bad = []
     files = [p for p in ROOT.rglob("*.md") if not any(x.startswith(".") for x in p.parts)]
     for md in files:
-        text = FENCE.sub("", md.read_text())
+        text = INLINE_CODE.sub("", FENCE.sub("", md.read_text()))
         for target in LINK.findall(text):
             if re.match(r"^[a-z]+:", target):
                 continue

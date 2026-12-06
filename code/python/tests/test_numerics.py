@@ -134,3 +134,13 @@ def test_levenberg_marquardt_calibrates_curve():
 
     res = levenberg_marquardt(resid, jac, [0.5, 0.5, 0.0])
     assert res.converged and np.allclose(res.x, true, atol=1e-3)
+
+
+@pytest.mark.parametrize("method", ["bisection", "safeguarded_newton"])
+def test_root_on_bracket_end_is_returned(method):
+    # x^2 - 1 has its root exactly at the lower end of [1, 3]; the solver must not walk away from it
+    f, df = (lambda x: x * x - 1), (lambda x: 2 * x)
+    res = bisection(f, 1.0, 3.0) if method == "bisection" else safeguarded_newton(f, df, 1.0, 3.0)
+    assert res.converged and res.root == 1.0
+    res = bisection(f, -1.0, 0.0) if method == "bisection" else safeguarded_newton(f, df, -1.0, 0.0)
+    assert res.converged and res.root == -1.0

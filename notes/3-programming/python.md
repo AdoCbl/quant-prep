@@ -519,7 +519,7 @@ Full, commented, tested code is in [`code/python/quantprep/classics/`](../../cod
 | File | What it is | Running time | Key idea to explain |
 |---|---|---|---|
 | [`hash_map.py`](../../code/python/quantprep/classics/hash_map.py) | A dictionary from scratch | get/set/delete O(1) on average | One flat table; step to the next slot on a collision; "tombstones" for deletes; grow at 2/3 full |
-| [`binary_search.py`](../../code/python/quantprep/classics/binary_search.py) | Exact search, lower/upper bound, search on the answer, rotated array, root finding (implied volatility) | O(log n) | One consistent template: half-open range `[lo, hi)`, `while lo < hi` |
+| [`binary_search.py`](../../code/python/quantprep/classics/binary_search.py) | Exact search, lower/upper bound, search on the answer, rotated array (root finding on a continuous function is `bisection` in [`root_finding.py`](../../code/python/quantprep/numerics/root_finding.py)) | O(log n) | One consistent template: half-open range `[lo, hi)`, `while lo < hi` |
 | [`lru_cache.py`](../../code/python/quantprep/classics/lru_cache.py) | LRU cache (with `OrderedDict`, and from scratch), plus a caching decorator | get/put O(1) | Dict for finding a node + doubly linked list for the order |
 | [`heap.py`](../../code/python/quantprep/classics/heap.py) | Min-heap from scratch, top-k of a stream | push/pop O(log n), build O(n) | A tree stored in a list: children at 2i+1 and 2i+2 |
 | [`streaming.py`](../../code/python/quantprep/classics/streaming.py) | Running median, sliding-window max, one-pass mean/variance | O(log n), O(1) on average, O(1) | Two heaps; a deque of decreasing values; Welford's method |

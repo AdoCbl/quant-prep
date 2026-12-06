@@ -11,7 +11,9 @@ Variants:
 - first_true:     smallest integer in [lo, hi) where a yes/no test switches from False to True
                   ("binary search on the answer", e.g. minimum capacity, integer square root)
 - search_rotated: find x in a sorted array that was rotated, e.g. [4, 5, 6, 1, 2, 3]
-- bisect_root:    root of a continuous function by repeated halving, e.g. implied volatility
+
+The continuous version (halving a bracket to find a root of f, e.g. implied volatility) is
+`quantprep.numerics.root_finding.bisection`.
 """
 
 from collections.abc import Callable, Sequence
@@ -90,25 +92,3 @@ def search_rotated(a: Sequence, x) -> int:
             else:
                 hi = mid - 1
     return -1
-
-
-def bisect_root(f: Callable[[float], float], lo: float, hi: float,
-                tol: float = 1e-10, max_iter: int = 200) -> float:
-    """Root of f on [lo, hi], given that f(lo) and f(hi) have opposite signs.
-
-    Slower than Newton's method (about 1 bit of accuracy per step), but it can never diverge.
-    Production implied-volatility solvers often use Newton with a bisection fallback.
-    """
-    f_lo = f(lo)
-    if f_lo * f(hi) > 0:
-        raise ValueError("f(lo) and f(hi) must have opposite signs")
-    for _ in range(max_iter):
-        mid = 0.5 * (lo + hi)
-        f_mid = f(mid)
-        if f_mid == 0 or hi - lo < tol:
-            return mid
-        if (f_mid < 0) == (f_lo < 0):
-            lo, f_lo = mid, f_mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)

@@ -17,7 +17,7 @@ notes/           the wiki, one folder per group, pages sit directly in the folde
     img/           figures for the group's pages, light and dark versions
     scripts/       code that draws the figures or checks the numbers on a page
 code/            tested implementations the notes link to (see code/README.md)
-tools/           repository checks (link checker)
+tools/           repository checks: links, and every code example in the notes
 ```
 
 Each page starts with a short intro, then numbered sections, interview questions with answers, and
@@ -101,6 +101,7 @@ Each is checked against a known answer.
 uv sync                          # install Python dependencies
 uv run pytest                    # Python tests
 uv run ruff check .              # lint
-make -C code/cpp test            # C++ tests
+make -C code/cpp test            # C++ tests (make -C code/cpp sanitize: under ThreadSanitizer and AddressSanitizer)
 uv run python tools/check_links.py   # every link and section anchor in the wiki resolves
+uv run python tools/check_code_blocks.py   # run every Python and C++ example in the notes, compare with the shown output
 ```

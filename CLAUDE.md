@@ -4,7 +4,10 @@ Interview-prep wiki for Quant Researcher and Quant Developer roles. See README.m
 
 ## Commands
 - Python: `uv sync`, `uv run pytest`, `uv run ruff check .`
-- C++: `make -C code/cpp test` (C++20, clang++, header-only code in `code/cpp`, one test executable per `code/cpp/test_*.cpp`)
+- C++: `make -C code/cpp test`, `make -C code/cpp sanitize` (C++20, clang++, header-only code in `code/cpp`, one test executable per `code/cpp/test_*.cpp`)
+- Code examples: `uv run python tools/check_code_blocks.py [path-filter]` runs every Python and C++ block in the
+  notes and compares with the ```text output block after it. Run it after editing any example; outputs on the page
+  must come from a real run.
 - Links: `uv run python tools/check_links.py` (every relative link and #anchor must resolve; run after any rename or heading change)
 
 ## Conventions
