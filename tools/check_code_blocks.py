@@ -59,7 +59,10 @@ def compare(actual: str, expected: str | None, varying: bool) -> str:
     e = [FILE_REF.sub(r"<file>.py:\1", s.rstrip()) for s in expected.strip().split("\n")]
     if a == e:
         return "ok"
-    masked = [NUMBER.sub("#", s) for s in a] == [NUMBER.sub("#", s) for s in e]
+    def mask(s: str) -> str:
+        return " ".join(NUMBER.sub("#", s).split())  # numbers and column padding may vary
+
+    masked = [mask(s) for s in a] == [mask(s) for s in e]
     if varying and masked:
         return "numbers vary (timing or threads)"
     diff = next(f"page: {x!r}\n      got:  {y!r}" for x, y in zip(e + [""] * len(a), a + [""] * len(e)) if x != y)

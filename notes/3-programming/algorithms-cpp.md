@@ -655,14 +655,10 @@ volume at ticks 0..5: 425
 
 ## 9. Performance habits for low-latency code
 
-- **Contiguous memory beats clever structures**: a sorted `vector` searched with `lower_bound` often beats `std::map` for small n, because of cache misses (a main-memory access costs about 100 ns, an L1 cache hit about 1 ns).
-- **`reserve`** vectors and hash maps when the size is known: no repeated reallocation.
-- **No allocation on the hot path**: preallocate pools, reuse buffers, avoid `std::function` and `shared_ptr` in tight loops.
-- **Move, don't copy**: `std::move` big objects into containers; use `emplace_back` to construct in place.
-- **Pass small types by value** (`int`, `double`, `string_view`, `span`), big ones by `const&`.
-- **Structure of arrays** (one array per field) when a loop reads one field over many records: better cache use and SIMD (one instruction on several numbers).
-- **`noexcept` move constructors**: otherwise `vector` copies instead of moving when it grows.
-- **Measure**: compile with `-O2`, benchmark with a real workload, and check with a profiler (`perf`) before optimising.
+These are collected, with benchmarks, on the [low-latency C++](cpp-low-latency.md) page; its
+[checklist](cpp-low-latency.md#10-checklist) is the short version. For coding rounds the two that
+matter most: prefer contiguous containers (a sorted `vector` often beats `std::map` for small n),
+and `reserve` when you know the size.
 
 ---
 

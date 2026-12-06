@@ -173,7 +173,7 @@ caching, expensive Monte Carlo products, stragglers) are in [section 7 of that p
   5. **Publish** to internal consumers:
      - On the same machine, through **shared memory ring buffers** (a fixed-size circular queue; see [`code/cpp/ring_buffer.hpp`](../../code/cpp/ring_buffer.hpp)).
      - Across machines, through internal multicast or a messaging layer.
-- **Latency tricks**:
+- **Latency tricks** (each explained with a benchmark on [low-latency C++](cpp-low-latency.md)):
   - Pin threads to CPU cores.
   - Avoid memory allocation and locks on the hot path.
   - Use **kernel bypass** networking, where the program reads the network card directly without going through the operating system.

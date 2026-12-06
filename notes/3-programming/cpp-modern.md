@@ -10,6 +10,7 @@ The C++ pages: [C++ basics](cpp-basics.md) (start here if the fundamentals are r
 [C++20 in depth](cpp20.md), and [the standard library under the hood](cpp-stl-internals.md).
 
 Related pages: [data structures and algorithms in C++](algorithms-cpp.md) (containers and algorithms),
+[low-latency C++](cpp-low-latency.md) (measuring latency, cache, allocation, threads, the operating system),
 [system design](system-design.md) (low-latency architecture),
 [troubleshooting](troubleshooting.md) (sanitizers, races, deadlocks). Tested header-only
 code lives in [`code/cpp/`](../../code/cpp/) (`make -C code/cpp test`).
@@ -960,15 +961,8 @@ one vector per type:             31.3 ms  (check 2.38734e+09)
 - This "sort by type" or **data-oriented** layout is why risk engines group positions by product
   type before pricing.
 
-| Habit | Reason |
-|---|---|
-| `reserve` vectors; reuse buffers; use object pools on hot paths | Allocations are slow and unpredictable |
-| Prefer contiguous containers (`vector`, `flat_map`) to node-based ones (`list`, `map`) | Each node is a likely cache miss |
-| Pass cheap types (`int`, `double`, `string_view`, `span`) by value and big ones by `const&` | Avoids copies without adding indirection |
-| Mark move constructors `noexcept` | Lets containers move instead of copy (section 2) |
-| Avoid `std::function` and `shared_ptr` copies in tight loops | Indirect calls and atomic counts |
-| Use `[[likely]]` / `[[unlikely]]` only after profiling | Hints rarely help and can hurt |
-| Measure with `-O2`, `perf` or Instruments, and a warmed-up loop | The optimiser removes unused work; cold caches mislead |
+The habits that follow from these benchmarks, and how to measure latency properly, are on the
+[low-latency C++](cpp-low-latency.md#10-checklist) page.
 
 ---
 

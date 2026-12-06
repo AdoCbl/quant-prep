@@ -46,6 +46,7 @@ and link to it instead of repeating it.
 | [Commodities](notes/2-markets/commodities.md) | Cost of carry, contango and backwardation, roll yield, storage, crack/spark/crush spreads, mean reversion, cross hedging, negative prices |
 | [Market making](notes/2-markets/market-making.md) | Order book, adverse selection, inventory quoting, microprice, RFQ pricing, risk controls, optimal execution, pairs trading, markouts |
 | [Trading operations](notes/2-markets/trading-operations.md) | Trade lifecycle, futures margin, P&L methods, reconciliation, equity index, energy, FX, crypto, options P&L explain, coding exercises |
+| [Prediction markets](notes/2-markets/prediction-markets.md) | Event contracts as binary options, price vs probability and the cost of capital, YES/NO books, arbitrage across outcomes and strike ladders, the LMSR market maker, scoring forecasts, Kelly sizing, resolution risk |
 
 ## 3. Programming
 
@@ -59,6 +60,7 @@ and link to it instead of repeating it.
 | [Modern C++](notes/3-programming/cpp-modern.md) | Runnable programs: move semantics, smart pointers, forwarding, lambdas, constexpr, concepts, optional/variant/expected, ranges, memory model, allocations, coroutines, undefined behaviour |
 | [C++20](notes/3-programming/cpp20.md) | Reference for what C++20 added: concepts, ranges, coroutines, modules, `<=>`, compile-time features, library additions, compiler support |
 | [C++ standard library internals](notes/3-programming/cpp-stl-internals.md) | How vector, string, deque, map, unordered_map, sort, shared_ptr and function work; the one container summary table |
+| [Low-latency C++](notes/3-programming/cpp-low-latency.md) | Measuring latency with percentiles, the cache hierarchy, object pools, branch prediction, spinning vs sleeping threads, lock-free queues, integer prices, compiler and operating system tuning, a checklist |
 | [Data structures and algorithms](notes/3-programming/algorithms.md) | Pattern picker, two pointers, sliding window, heaps, graphs, intervals, DP, trading-flavoured problems, built-in costs |
 | [Algorithms in C++](notes/3-programming/algorithms-cpp.md) | The same patterns in C++, the bugs interviewers look for, VWAP, order book, Fenwick tree, low-latency habits |
 | [Complexity](notes/3-programming/complexity.md) | Counting loops, recursion, amortised and expected cost, lower bounds, measuring, hidden Python costs |
