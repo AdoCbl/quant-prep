@@ -228,6 +228,10 @@ Host (the AI application, e.g. a chat app or code editor)
   - Validate models under the bank's model-risk rules (in the US, the Federal Reserve's guidance SR 11-7).
 
 ## 7. Classic interview questions
+
+For the deeper technical rounds on retrieval, search and re-ranking, with coding exercises, see
+[LLM systems interview questions](llm-interview-questions.md).
+
 1. **Why divide by √d in attention?**
    Without it the scores grow with the vector length, softmax puts nearly all its weight on one token, and training stalls.
 2. **Why is generating a long answer slow?**

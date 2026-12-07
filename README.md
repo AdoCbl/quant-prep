@@ -77,6 +77,7 @@ and link to it instead of repeating it.
 | [LLMs and agents in practice](notes/4-ml-ai/llm-agents-real-cases.md) | Public cases, six worked designs for a trading or bank setting, practical tricks |
 | [RAG](notes/4-ml-ai/rag.md) | The pipeline, chunking, embeddings, hybrid search, re-ranking, the main designs, building and measuring one, troubleshooting |
 | [Agentic RAG](notes/4-ml-ai/agentic-rag.md) | Routing, query planning, retrieval tools, grading and iterative search; a reference design and worked build |
+| [LLM systems interview questions](notes/4-ml-ai/llm-interview-questions.md) | 60 technical questions with answers on chunking, embeddings, keyword and semantic search, vector indexes, hybrid search, re-ranking, retrieval metrics, generation, agents and debugging; six coding exercises (chunker, BM25, vector search, rank fusion, MMR, metrics) |
 | [Evals](notes/4-ml-ai/evals.md) | Test sets, graders, model judges and their biases, eval statistics with worked numbers, online evaluation |
 | [Fine-tuning](notes/4-ml-ai/finetuning.md) | When to fine-tune, LoRA and QLoRA with memory numbers, data, DPO, runnable TRL examples |
 | [PDF extraction](notes/4-ml-ai/pdf-extraction.md) | Eight extraction designs, real output from four libraries, a schema-checked vision-model call, validation |

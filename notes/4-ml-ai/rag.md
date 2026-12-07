@@ -401,6 +401,9 @@ Start from one bad answer and its log. Ask three questions in order:
 
 ## 10. Interview questions
 
+These are the core questions. [LLM systems interview questions](llm-interview-questions.md) has
+60 deeper follow-ups on chunking, embeddings, search, re-ranking and metrics, plus coding exercises.
+
 1. **What is RAG, and why use it instead of fine-tuning?**
     You search your own documents for passages relevant to the question and have the model answer
     from them. It's the right tool for facts that are private, recent or change often: you update
