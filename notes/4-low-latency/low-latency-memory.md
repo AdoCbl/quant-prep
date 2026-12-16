@@ -224,8 +224,8 @@ the next non-empty one, which is short because levels near the top are dense; a 
 non-empty levels lets you jump there with a count-trailing-zeros instruction. When prices can be
 anywhere, or are sparse (an option far from the money), use a sorted vector with the best levels
 at the end, or a hash map. Orders within a level go in a linked list through pool slots, so a
-cancel by order ID is one hash lookup and an O(1) unlink. An order book written in C++ is in
-[algorithms in C++, section 8](../3-programming/algorithms-cpp.md#8-trading-flavoured-vwap-order-book-fenwick-tree).
+cancel by order ID is one hash lookup and an O(1) unlink. A complete, tested class built
+this way is the [matching engine](low-latency-matching-engine.md) worked example.
 
 **Q3. Your object pool runs out of slots in the middle of the trading day. What should happen?**
 That should be decided before it happens, not by whatever the code does by default. Usually you

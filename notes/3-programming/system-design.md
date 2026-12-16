@@ -211,7 +211,7 @@ Know this one for any role that uses kdb+:
   - For each side, the price levels, kept sorted so the best price is found in O(1). Each level holds a queue of orders in arrival order.
   - A map from order ID to order, so cancels are O(1).
   - Prices stored as **integer ticks**, never floating point.
-  - In C++, levels are often an array indexed by price tick (prices cluster near the best price), with intrusive linked lists and pre-allocated memory pools.
+  - In C++, levels are often an array indexed by price tick (prices cluster near the best price), with intrusive linked lists and pre-allocated memory pools: a tested class built this way is the [matching engine](../4-low-latency/low-latency-matching-engine.md) worked example.
 - **Architecture**:
   - A single-threaded matching loop per instrument (or group of instruments) is the usual choice: deterministic, with no locks.
   - In front of it, a **sequencer** gives every incoming message a global order and a sequence number, and writes it to a replicated log before matching.

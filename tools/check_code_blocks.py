@@ -8,6 +8,9 @@ line such as "Output:" in between). Rules:
 - C++ blocks with a main() are compiled with -std=c++23 -Wall -Wextra -Wpedantic -Werror and run
   under AddressSanitizer and UndefinedBehaviorSanitizer (blocks whose first line says "benchmark"
   are built with -O2 instead). Blocks without main() are only syntax-checked.
+- C++ blocks can #include the tested headers in code/cpp (it is on the include path).
+- A block whose first line is "// excerpt from code/<file>" is not run: the rest of the block must
+  appear word for word in that file, so the page cannot drift from the tested code.
 - Blocks that time things or race threads print different numbers on every run. For those, a
   difference only in the numbers is a note, not a failure.
 
@@ -26,6 +29,7 @@ FENCE_CLOSE = re.compile(r"^\s*```\s*$")
 VARYING = re.compile(r"perf_counter|timeit|time\.time|threading|Thread\(|cProfile|benchmark|chrono", re.IGNORECASE)
 NUMBER = re.compile(r"[-+]?\d[\d,]*\.?\d*(e[-+]?\d+)?")
 FILE_REF = re.compile(r"\b\w+\.py:(\d+)")
+EXCERPT = re.compile(r"^\s*// excerpt from (code/\S+)\s*$")
 CPP_HEADERS = "#include <algorithm>\n#include <concepts>\n#include <vector>\n"
 
 
@@ -90,7 +94,8 @@ def run_cpp(code: str, tmp: Path) -> tuple[str, str]:
     flags = ["-O2"] if bench else ["-O1", "-g", "-fsanitize=address,undefined"]
     if not has_main:
         flags = ["-fsyntax-only"]
-    cmd = ["clang++", "-std=c++23", "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-pthread", *flags, str(src)]
+    cmd = ["clang++", "-std=c++23", "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-pthread",
+           "-I", str(ROOT / "code" / "cpp"), *flags, str(src)]
     if has_main:
         cmd += ["-o", str(exe)]
     c = subprocess.run(cmd, capture_output=True, text=True, check=False)
@@ -107,6 +112,14 @@ def run_cpp(code: str, tmp: Path) -> tuple[str, str]:
     return r.stdout, ""
 
 
+def check_excerpt(code: str) -> str:
+    first, _, rest = code.partition("\n")
+    target = ROOT / EXCERPT.match(first).group(1)
+    if not target.exists():
+        return f"FAIL excerpt source {target.relative_to(ROOT)} not found"
+    return "ok" if rest.strip("\n") in target.read_text() else f"FAIL excerpt differs from {target.relative_to(ROOT)}"
+
+
 def main() -> int:
     pattern = sys.argv[1] if len(sys.argv) > 1 else ""
     counts = {"ok": 0, "skip": 0, "note": 0, "fail": 0}
@@ -120,6 +133,13 @@ def main() -> int:
             for b in blocks(md):
                 runner = {"python": run_python, "cpp": run_cpp}.get(b["lang"])
                 if runner is None:
+                    continue
+                if b["lang"] == "cpp" and EXCERPT.match(b["code"].partition("\n")[0]):
+                    result = check_excerpt(b["code"])
+                    kind = "ok" if result == "ok" else "fail"
+                    counts[kind] += 1
+                    if kind != "ok":
+                        print(f"{rel}:{b['line']} [cpp] {result}")
                     continue
                 out, err = runner(b["code"], tmp)
                 if b["lang"] == "python" and err.startswith("FAIL NameError") and earlier_py:

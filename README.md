@@ -77,6 +77,7 @@ and link to it instead of repeating it.
 | [Memory and allocation](notes/4-low-latency/low-latency-memory.md) | The cache hierarchy measured, data layout, order book price levels, object pools, hidden allocations |
 | [Branches, the compiler and numbers](notes/4-low-latency/low-latency-cpu.md) | Branch prediction and branch-free code, compiler flags and inlining, integer prices and fixed-point parsing |
 | [Threads](notes/4-low-latency/low-latency-threads.md) | Spinning vs sleeping measured, pinning, lock-free single-producer single-consumer queues, false sharing |
+| [Worked example: a matching engine class](notes/4-low-latency/low-latency-matching-engine.md) | A tested C++ order book with price-time priority: tick-indexed levels, an intrusive list in a memory pool, order IDs with generation counts, day and immediate-or-cancel orders, no allocation after start-up, tested against a reference book |
 | [Operating system and network](notes/4-low-latency/low-latency-os-network.md) | Core isolation, page faults, huge pages, NUMA, kernel bypass, multicast market data with A/B feeds, TCP for orders |
 
 ## 5. ML and AI
@@ -107,7 +108,8 @@ Not written yet: brainteasers, stochastic calculus, classical machine learning, 
 ## Code
 
 Tested implementations live in [`code/`](code/README.md): a Python package (`quantprep`) with
-pricing, numerics, classic data structures, an order book and a risk engine, plus a C++ ring buffer.
+pricing, numerics, classic data structures, an order book and a risk engine, plus a C++ ring buffer
+and matching engine.
 Each is checked against a known answer.
 
 ```bash

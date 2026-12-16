@@ -12,6 +12,7 @@ pages in the chapter covers one place where time goes:
 | [Memory and allocation](low-latency-memory.md) | The cache hierarchy, data layout, object pools, hidden allocations |
 | [Branches, the compiler and numbers](low-latency-cpu.md) | Branch prediction, branch-free code, compiler flags and inlining, integer prices and parsing |
 | [Threads](low-latency-threads.md) | Spinning vs sleeping, pinning, lock-free single-producer single-consumer queues, false sharing |
+| [Worked example: a matching engine class](low-latency-matching-engine.md) | The chapter's ideas in one tested class: an order book with price-time priority and no allocation after start-up |
 | [Operating system and network](low-latency-os-network.md) | Core isolation, page faults, huge pages, NUMA, kernel bypass, market data over multicast |
 
 Related pages elsewhere, which this chapter links to rather than repeats:
