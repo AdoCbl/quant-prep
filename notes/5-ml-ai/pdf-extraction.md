@@ -1,6 +1,6 @@
 # PDF Extraction
 
-[Back to the index](../../README.md#4-ml-and-ai) · [RAG](rag.md)
+[Back to the index](../../README.md#5-ml-and-ai) · [RAG](rag.md)
 
 Getting clean text, tables and numbers out of PDFs is the unglamorous first step of almost every
 document system: RAG, data pipelines that read reports, contract review, invoice processing. It's

@@ -1,6 +1,6 @@
 # LLM systems: technical interview questions
 
-[Back to the index](../../README.md#4-ml-and-ai)
+[Back to the index](../../README.md#5-ml-and-ai)
 
 This is a question bank for the technical rounds on LLM (large language model) applications. It
 covers chunking, embeddings, keyword and semantic search, vector indexes, hybrid search, re-ranking,

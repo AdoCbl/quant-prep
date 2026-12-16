@@ -8,7 +8,7 @@ noted.
 The three versions of the order-support bot, each checked offline.
 
 ```bash
-cd notes/4-ml-ai/scripts/chatbot
+cd notes/5-ml-ai/scripts/chatbot
 uv run --with langchain --with langgraph python langchain_agent.py    # scripted fake model
 uv run --with langchain --with langgraph python langgraph_agent.py    # scripted fake model
 ANTHROPIC_API_KEY=dummy uv run --with anthropic python check_plain_sdk_agent.py   # mocked client
@@ -24,7 +24,7 @@ paired comparison of two prompts (standard errors, bootstrap, McNemar), judge ag
 Cohen's kappa, and pass@k vs pass^k. No model calls.
 
 ```bash
-uv run python notes/4-ml-ai/scripts/evals/eval_stats.py
+uv run python notes/5-ml-ai/scripts/evals/eval_stats.py
 ```
 
 ## Fine-tuning ([finetuning.md](../finetuning.md))
@@ -34,15 +34,15 @@ uv run python notes/4-ml-ai/scripts/evals/eval_stats.py
 model, so they finish on a laptop CPU in seconds (set `MODEL` and use a GPU for a real run).
 
 ```bash
-uv run python notes/4-ml-ai/scripts/finetune/lora_math.py
-uv run --with trl --with peft python notes/4-ml-ai/scripts/finetune/sft_lora.py
-uv run --with trl --with peft python notes/4-ml-ai/scripts/finetune/dpo_lora.py
+uv run python notes/5-ml-ai/scripts/finetune/lora_math.py
+uv run --with trl --with peft python notes/5-ml-ai/scripts/finetune/sft_lora.py
+uv run --with trl --with peft python notes/5-ml-ai/scripts/finetune/dpo_lora.py
 ```
 
 ## PDF extraction ([pdf-extraction.md](../pdf-extraction.md))
 
 ```bash
-cd notes/4-ml-ai/scripts/pdf
+cd notes/5-ml-ai/scripts/pdf
 uv run --with pymupdf --with reportlab python make_sample.py          # builds sample.pdf
 uv run --with pypdf python text_layer_pypdf.py
 uv run --with pdfplumber python layout_pdfplumber.py

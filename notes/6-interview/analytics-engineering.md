@@ -1,6 +1,6 @@
 # Analytics Platform Engineering: Interview Prep
 
-[Back to the index](../../README.md#5-interview)
+[Back to the index](../../README.md#6-interview)
 
 Interview prep for quant developer work on trading analytics platforms: services that compute
 sensitivities (option Greeks and rate risk) across asset classes, run what-if scenarios, serve

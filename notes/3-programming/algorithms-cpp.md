@@ -655,8 +655,8 @@ volume at ticks 0..5: 425
 
 ## 9. Performance habits for low-latency code
 
-These are collected, with benchmarks, on the [low-latency C++](cpp-low-latency.md) page; its
-[checklist](cpp-low-latency.md#10-checklist) is the short version. For coding rounds the two that
+These are collected, with benchmarks, on the [low-latency C++](../4-low-latency/low-latency.md) chapter; its
+[checklist](../4-low-latency/low-latency.md#3-checklist) is the short version. For coding rounds the two that
 matter most: prefer contiguous containers (a sorted `vector` often beats `std::map` for small n),
 and `reserve` when you know the size.
 

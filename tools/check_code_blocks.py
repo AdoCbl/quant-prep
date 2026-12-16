@@ -4,7 +4,7 @@ A block's expected output is the ```text block that directly follows it (with at
 line such as "Output:" in between). Rules:
 - Python blocks run on their own, each in a fresh interpreter. A block that needs a library this
   project does not install (anthropic, langchain, trl, pypdf, mlx...) is reported as skipped; those
-  pages have runnable scripts in notes/4-ml-ai/scripts/.
+  pages have runnable scripts in notes/5-ml-ai/scripts/.
 - C++ blocks with a main() are compiled with -std=c++23 -Wall -Wextra -Wpedantic -Werror and run
   under AddressSanitizer and UndefinedBehaviorSanitizer (blocks whose first line says "benchmark"
   are built with -O2 instead). Blocks without main() are only syntax-checked.

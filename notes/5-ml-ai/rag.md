@@ -1,6 +1,6 @@
 # RAG: Retrieval-Augmented Generation
 
-[Back to the index](../../README.md#4-ml-and-ai)
+[Back to the index](../../README.md#5-ml-and-ai)
 
 RAG means searching your own data for the passages relevant to a question, putting them in the
 prompt, and having the model answer from them. It's the standard way to make a language model

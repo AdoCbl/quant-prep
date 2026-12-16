@@ -1,6 +1,6 @@
 # Behavioural and Culture Fit
 
-[Back to the index](../../README.md#5-interview)
+[Back to the index](../../README.md#6-interview)
 
 How trading and quant firms judge "fit", the questions they ask, how to structure answers, and the
 mistakes that sink otherwise strong candidates. Fit is assessed in *every* round, not only the

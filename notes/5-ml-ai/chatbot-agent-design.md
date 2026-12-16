@@ -1,6 +1,6 @@
 # Designing a Chatbot Agent
 
-[Back to the index](../../README.md#4-ml-and-ai)
+[Back to the index](../../README.md#5-ml-and-ai)
 
 This page walks through designing a chatbot that can take actions, then builds the same bot three
 ways: with the plain model SDK (the "standard" way, where you write the loop yourself), with

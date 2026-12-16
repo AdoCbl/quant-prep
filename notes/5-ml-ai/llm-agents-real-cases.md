@@ -1,6 +1,6 @@
 # LLMs and Agents in Practice: Real Cases, Tricks and Notes
 
-[Back to the index](../../README.md#4-ml-and-ai)
+[Back to the index](../../README.md#5-ml-and-ai)
 
 This page is the companion to the [LLMs and agents page](llm-agents.md), which covers the concepts. This one is about what happens when you actually build these systems.
 - Part 1 lists public, real-world examples worth knowing for interviews.

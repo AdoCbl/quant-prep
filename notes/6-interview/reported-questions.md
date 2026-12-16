@@ -1,6 +1,6 @@
 # Reported Quant Interview Questions
 
-[Back to the index](../../README.md#5-interview)
+[Back to the index](../../README.md#6-interview)
 
 Questions candidates have publicly reported from quant trading firm interviews, with full worked solutions,
 grouped by topic and linked to the matching prep pages in this repo. Each term is explained the

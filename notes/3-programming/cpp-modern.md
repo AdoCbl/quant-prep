@@ -10,7 +10,7 @@ The C++ pages: [C++ basics](cpp-basics.md) (start here if the fundamentals are r
 [C++20 in depth](cpp20.md), and [the standard library under the hood](cpp-stl-internals.md).
 
 Related pages: [data structures and algorithms in C++](algorithms-cpp.md) (containers and algorithms),
-[low-latency C++](cpp-low-latency.md) (measuring latency, cache, allocation, threads, the operating system),
+[low-latency C++](../4-low-latency/low-latency.md) (measuring latency, cache, allocation, threads, the operating system),
 [system design](system-design.md) (low-latency architecture),
 [troubleshooting](troubleshooting.md) (sanitizers, races, deadlocks). Tested header-only
 code lives in [`code/cpp/`](../../code/cpp/) (`make -C code/cpp test`).
@@ -962,7 +962,7 @@ one vector per type:             31.3 ms  (check 2.38734e+09)
   type before pricing.
 
 The habits that follow from these benchmarks, and how to measure latency properly, are on the
-[low-latency C++](cpp-low-latency.md#10-checklist) page.
+[low-latency C++](../4-low-latency/low-latency.md#3-checklist) chapter.
 
 ---
 

@@ -11,8 +11,9 @@ notes/           the wiki, one folder per group, pages sit directly in the folde
   1-math/
   2-markets/
   3-programming/
-  4-ml-ai/
-  5-interview/
+  4-low-latency/
+  5-ml-ai/
+  6-interview/
     <page>.md      one page per topic; deeper pages share the topic's prefix (rates.md, rates-sabr.md)
     img/           figures for the group's pages, light and dark versions
     scripts/       code that draws the figures or checks the numbers on a page
@@ -60,7 +61,6 @@ and link to it instead of repeating it.
 | [Modern C++](notes/3-programming/cpp-modern.md) | Runnable programs: move semantics, smart pointers, forwarding, lambdas, constexpr, concepts, optional/variant/expected, ranges, memory model, allocations, coroutines, undefined behaviour |
 | [C++20](notes/3-programming/cpp20.md) | Reference for what C++20 added: concepts, ranges, coroutines, modules, `<=>`, compile-time features, library additions, compiler support |
 | [C++ standard library internals](notes/3-programming/cpp-stl-internals.md) | How vector, string, deque, map, unordered_map, sort, shared_ptr and function work; the one container summary table |
-| [Low-latency C++](notes/3-programming/cpp-low-latency.md) | Measuring latency with percentiles, the cache hierarchy, object pools, branch prediction, spinning vs sleeping threads, lock-free queues, integer prices, compiler and operating system tuning, a checklist |
 | [Data structures and algorithms](notes/3-programming/algorithms.md) | Pattern picker, two pointers, sliding window, heaps, graphs, intervals, DP, trading-flavoured problems, built-in costs |
 | [Algorithms in C++](notes/3-programming/algorithms-cpp.md) | The same patterns in C++, the bugs interviewers look for, VWAP, order book, Fenwick tree, low-latency habits |
 | [Complexity](notes/3-programming/complexity.md) | Counting loops, recursion, amortised and expected cost, lower bounds, measuring, hidden Python costs |
@@ -69,28 +69,38 @@ and link to it instead of repeating it.
 | [System design, worked example](notes/3-programming/system-design-example.md) | A real-time risk and P&L service from requirements to deep dives, with a runnable prototype |
 | [Troubleshooting](notes/3-programming/troubleshooting.md) | Debugging method, wrong numbers, data checks, profiling, leaks, races, sanitizers, git bisect, flaky tests, incidents |
 
-## 4. ML and AI
+## 4. Low latency
 
 | Page | What it covers |
 |---|---|
-| [LLMs and agents](notes/4-ml-ai/llm-agents.md) | Start here: how LLMs work, prompting, RAG in brief, agents and MCP, finance uses, interview questions |
-| [LLMs and agents in practice](notes/4-ml-ai/llm-agents-real-cases.md) | Public cases, six worked designs for a trading or bank setting, practical tricks |
-| [RAG](notes/4-ml-ai/rag.md) | The pipeline, chunking, embeddings, hybrid search, re-ranking, the main designs, building and measuring one, troubleshooting |
-| [Agentic RAG](notes/4-ml-ai/agentic-rag.md) | Routing, query planning, retrieval tools, grading and iterative search; a reference design and worked build |
-| [LLM systems interview questions](notes/4-ml-ai/llm-interview-questions.md) | 60 technical questions with answers on chunking, embeddings, keyword and semantic search, vector indexes, hybrid search, re-ranking, retrieval metrics, generation, agents and debugging; six coding exercises (chunker, BM25, vector search, rank fusion, MMR, metrics) |
-| [Evals](notes/4-ml-ai/evals.md) | Test sets, graders, model judges and their biases, eval statistics with worked numbers, online evaluation |
-| [Fine-tuning](notes/4-ml-ai/finetuning.md) | When to fine-tune, LoRA and QLoRA with memory numbers, data, DPO, runnable TRL examples |
-| [PDF extraction](notes/4-ml-ai/pdf-extraction.md) | Eight extraction designs, real output from four libraries, a schema-checked vision-model call, validation |
-| [Chatbot agent design](notes/4-ml-ai/chatbot-agent-design.md) | One tool-using bot built three ways: plain SDK, LangChain, LangGraph; how to choose; production checklist |
-| [Loan review agent](notes/4-ml-ai/loan-review-agent-design.md) | A worked design: who decides what, the workflow, loan sizing, explainability, evaluation, failure modes |
+| [Low-latency C++](notes/4-low-latency/low-latency.md) | Start here: what latency means, tick-to-trade budget, measuring with percentiles, the checklist of habits |
+| [Memory and allocation](notes/4-low-latency/low-latency-memory.md) | The cache hierarchy measured, data layout, order book price levels, object pools, hidden allocations |
+| [Branches, the compiler and numbers](notes/4-low-latency/low-latency-cpu.md) | Branch prediction and branch-free code, compiler flags and inlining, integer prices and fixed-point parsing |
+| [Threads](notes/4-low-latency/low-latency-threads.md) | Spinning vs sleeping measured, pinning, lock-free single-producer single-consumer queues, false sharing |
+| [Operating system and network](notes/4-low-latency/low-latency-os-network.md) | Core isolation, page faults, huge pages, NUMA, kernel bypass, multicast market data with A/B feeds, TCP for orders |
 
-## 5. Interview
+## 5. ML and AI
 
 | Page | What it covers |
 |---|---|
-| [Reported questions](notes/5-interview/reported-questions.md) | A typical process and 48 publicly reported questions with worked solutions checked by code |
-| [Analytics engineering](notes/5-interview/analytics-engineering.md) | 10-day plan, analytic vs bumped Greeks, a tested risk engine, bitemporal data, CI/CD and containers, on-call, mock questions |
-| [Behavioural](notes/5-interview/behavioural.md) | What firms mean by fit, STAR answers, the six-story bank, question bank, red flags, questions to ask |
+| [LLMs and agents](notes/5-ml-ai/llm-agents.md) | Start here: how LLMs work, prompting, RAG in brief, agents and MCP, finance uses, interview questions |
+| [LLMs and agents in practice](notes/5-ml-ai/llm-agents-real-cases.md) | Public cases, six worked designs for a trading or bank setting, practical tricks |
+| [RAG](notes/5-ml-ai/rag.md) | The pipeline, chunking, embeddings, hybrid search, re-ranking, the main designs, building and measuring one, troubleshooting |
+| [Agentic RAG](notes/5-ml-ai/agentic-rag.md) | Routing, query planning, retrieval tools, grading and iterative search; a reference design and worked build |
+| [LLM systems interview questions](notes/5-ml-ai/llm-interview-questions.md) | 60 technical questions with answers on chunking, embeddings, keyword and semantic search, vector indexes, hybrid search, re-ranking, retrieval metrics, generation, agents and debugging; six coding exercises (chunker, BM25, vector search, rank fusion, MMR, metrics) |
+| [Evals](notes/5-ml-ai/evals.md) | Test sets, graders, model judges and their biases, eval statistics with worked numbers, online evaluation |
+| [Fine-tuning](notes/5-ml-ai/finetuning.md) | When to fine-tune, LoRA and QLoRA with memory numbers, data, DPO, runnable TRL examples |
+| [PDF extraction](notes/5-ml-ai/pdf-extraction.md) | Eight extraction designs, real output from four libraries, a schema-checked vision-model call, validation |
+| [Chatbot agent design](notes/5-ml-ai/chatbot-agent-design.md) | One tool-using bot built three ways: plain SDK, LangChain, LangGraph; how to choose; production checklist |
+| [Loan review agent](notes/5-ml-ai/loan-review-agent-design.md) | A worked design: who decides what, the workflow, loan sizing, explainability, evaluation, failure modes |
+
+## 6. Interview
+
+| Page | What it covers |
+|---|---|
+| [Reported questions](notes/6-interview/reported-questions.md) | A typical process and 48 publicly reported questions with worked solutions checked by code |
+| [Analytics engineering](notes/6-interview/analytics-engineering.md) | 10-day plan, analytic vs bumped Greeks, a tested risk engine, bitemporal data, CI/CD and containers, on-call, mock questions |
+| [Behavioural](notes/6-interview/behavioural.md) | What firms mean by fit, STAR answers, the six-story bank, question bank, red flags, questions to ask |
 
 Not written yet: brainteasers, stochastic calculus, classical machine learning, kdb+/q.
 

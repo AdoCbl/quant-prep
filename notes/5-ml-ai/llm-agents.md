@@ -1,6 +1,6 @@
 # LLMs, Agents, RAG and MCP: Cheatsheet
 
-[Back to the index](../../README.md#4-ml-and-ai)
+[Back to the index](../../README.md#5-ml-and-ai)
 
 Every abbreviation is spelled out the first time it appears. The glossary at the end lists them all.
 

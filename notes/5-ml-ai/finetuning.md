@@ -1,6 +1,6 @@
 # Fine-tuning LLMs
 
-[Back to the index](../../README.md#4-ml-and-ai)
+[Back to the index](../../README.md#5-ml-and-ai)
 
 Fine-tuning means training an existing model a bit more on your own examples so it behaves the way
 you want without being told every time. It's powerful and often unnecessary: most problems

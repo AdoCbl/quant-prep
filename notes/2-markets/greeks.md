@@ -5,7 +5,7 @@
 What each Greek measures, its formula, and plots of how it changes with spot, time to expiry and
 volatility. Each term is explained the first time it appears; a glossary is at the end.
 Related: [Finance](finance.md) (options basics, Black-Scholes, put-call parity),
-[analytics platform engineering](../5-interview/analytics-engineering.md) (analytic vs bumped Greeks in a risk engine).
+[analytics platform engineering](../6-interview/analytics-engineering.md) (analytic vs bumped Greeks in a risk engine).
 
 Contents:
 
