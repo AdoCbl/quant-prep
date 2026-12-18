@@ -17,7 +17,8 @@ notes/           the wiki, one folder per group, pages sit directly in the folde
     <page>.md      one page per topic; deeper pages share the topic's prefix (rates.md, rates-sabr.md)
     img/           figures for the group's pages, light and dark versions
     scripts/       code that draws the figures or checks the numbers on a page
-code/            tested implementations the notes link to (see code/README.md)
+code/            tested reusable implementations the notes link to (see code/README.md)
+examples/        complete worked-example systems, one folder each (see examples/README.md)
 tools/           repository checks: links, and every code example in the notes
 ```
 
@@ -77,7 +78,7 @@ and link to it instead of repeating it.
 | [Memory and allocation](notes/4-low-latency/low-latency-memory.md) | The cache hierarchy measured, data layout, order book price levels, object pools, hidden allocations |
 | [Branches, the compiler and numbers](notes/4-low-latency/low-latency-cpu.md) | Branch prediction and branch-free code, compiler flags and inlining, integer prices and fixed-point parsing |
 | [Threads](notes/4-low-latency/low-latency-threads.md) | Spinning vs sleeping measured, pinning, lock-free single-producer single-consumer queues, false sharing |
-| [Worked example: a matching engine class](notes/4-low-latency/low-latency-matching-engine.md) | A tested C++ order book with price-time priority: tick-indexed levels, an intrusive list in a memory pool, order IDs with generation counts, day and immediate-or-cancel orders, no allocation after start-up, tested against a reference book |
+| [Worked example: a matching engine class](notes/4-low-latency/low-latency-matching-engine.md) | A tested order book with price-time priority in C++ (tick-indexed levels, an intrusive list in a memory pool, order IDs with generation counts, no allocation after start-up) and in Python; both tested against a reference book and against each other |
 | [Operating system and network](notes/4-low-latency/low-latency-os-network.md) | Core isolation, page faults, huge pages, NUMA, kernel bypass, multicast market data with A/B feeds, TCP for orders |
 
 ## 5. ML and AI
@@ -107,16 +108,17 @@ Not written yet: brainteasers, stochastic calculus, classical machine learning, 
 
 ## Code
 
-Tested implementations live in [`code/`](code/README.md): a Python package (`quantprep`) with
-pricing, numerics, classic data structures, an order book and a risk engine, plus a C++ ring buffer
-and matching engine.
-Each is checked against a known answer.
+Tested reusable implementations live in [`code/`](code/README.md): a Python package (`quantprep`)
+with pricing, numerics, classic data structures and a risk engine, plus a C++ ring buffer. Complete
+worked-example systems, such as the matching engine in C++ and Python, live in
+[`examples/`](examples/README.md), one folder each. Everything is checked against a known answer.
 
 ```bash
 uv sync                          # install Python dependencies
 uv run pytest                    # Python tests
 uv run ruff check .              # lint
 make -C code/cpp test            # C++ tests (make -C code/cpp sanitize: under ThreadSanitizer and AddressSanitizer)
+make -C examples/matching_engine/cpp test   # C++ tests for a worked example (same targets)
 uv run python tools/check_links.py   # every link and section anchor in the wiki resolves
 uv run python tools/check_code_blocks.py   # run every Python and C++ example in the notes, compare with the shown output
 ```

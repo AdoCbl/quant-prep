@@ -10,8 +10,8 @@ Every code block runs on its own (`uv run python file.py`); the comments show it
 patterns in C++, with the standard library and its pitfalls, are in [cpp.md](algorithms-cpp.md). Related
 pages: tested from-scratch structures (hash map, heap, LRU cache, union-find, trie, running median,
 binary search) are in [Python, section 12](python.md#12-classic-implementations-with-code);
-a tested limit order book is in
-[`code/python/quantprep/systems/order_book.py`](../../code/python/quantprep/systems/order_book.py).
+a tested limit order book, in Python and C++, is the
+[matching engine](../4-low-latency/low-latency-matching-engine.md) worked example.
 
 Contents:
 
@@ -850,7 +850,7 @@ book.cancel(4)
 print(book.best())                  # (99.5, 100.1)
 ```
 
-The order book above only tracks the top of book. A full book with queues per price level, partial fills and price-time priority is in [`order_book.py`](../../code/python/quantprep/systems/order_book.py).
+The order book above only tracks the top of book. A full book with queues per price level, partial fills and price-time priority is in [`matching_engine.py`](../../examples/matching_engine/python/matching_engine.py), explained on the [matching engine](../4-low-latency/low-latency-matching-engine.md#6-the-python-version) page.
 
 ---
 

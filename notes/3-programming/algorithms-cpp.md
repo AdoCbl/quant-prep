@@ -516,7 +516,7 @@ The order book is the classic quant-developer exercise. Design points to say out
 - **Price-time priority**: match the best price first, and within a price the oldest order first.
 - **O(1) cancel**: a hash map from order ID to (side, price, iterator into the level's list). `std::list` iterators stay valid when other elements are inserted or erased, which is why a list is used here.
 - **Production versions** replace the tree with a flat array indexed by tick (prices sit in a narrow band) and the list with an intrusive linked list in a preallocated pool, so there are no allocations on the hot path. That version is built and tested on the
-  [matching engine](../4-low-latency/low-latency-matching-engine.md) page; see also the Python version in [`code/python/quantprep/systems/order_book.py`](../../code/python/quantprep/systems/order_book.py) and [system design](system-design.md).
+  [matching engine](../4-low-latency/low-latency-matching-engine.md) page, with a Python version; see also [system design](system-design.md).
 
 ```cpp
 // Trading-flavoured: rolling VWAP, price-time priority order book, Fenwick tree

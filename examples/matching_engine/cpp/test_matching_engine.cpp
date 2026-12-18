@@ -139,7 +139,9 @@ static void pool_full() {
     MatchingEngine<Recorder> e(0, 9, 2, r);
     assert(e.add(Side::Buy, 1, 1).reject == Reject::None);
     assert(e.add(Side::Buy, 2, 1).reject == Reject::None);
-    assert(e.add(Side::Buy, 3, 1).reject == Reject::PoolFull);  // explicit, never a silent new
+    const auto full = e.add(Side::Buy, 3, 1);
+    assert(full.reject == Reject::PoolFull);    // explicit, never a silent new
+    assert(full.id == 0 && !e.cancel(full.id));  // a reject's ID never matches a real order
     std::puts("pool full: ok");
 }
 

@@ -8,15 +8,18 @@ line such as "Output:" in between). Rules:
 - C++ blocks with a main() are compiled with -std=c++23 -Wall -Wextra -Wpedantic -Werror and run
   under AddressSanitizer and UndefinedBehaviorSanitizer (blocks whose first line says "benchmark"
   are built with -O2 instead). Blocks without main() are only syntax-checked.
-- C++ blocks can #include the tested headers in code/cpp (it is on the include path).
-- A block whose first line is "// excerpt from code/<file>" is not run: the rest of the block must
-  appear word for word in that file, so the page cannot drift from the tested code.
+- Blocks can use the tested code: C++ can #include headers from code/cpp and examples/*/cpp, and
+  Python can import modules from examples/*/python (both are on the search path).
+- A block whose first line is "// excerpt from <file>" (C++) or "# excerpt from <file>" (Python) is
+  not run: the rest of the block must appear word for word in that file, so the page cannot drift
+  from the tested code.
 - Blocks that time things or race threads print different numbers on every run. For those, a
   difference only in the numbers is a note, not a failure.
 
 Run from the repo root:  uv run python tools/check_code_blocks.py [path-filter]
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -29,7 +32,9 @@ FENCE_CLOSE = re.compile(r"^\s*```\s*$")
 VARYING = re.compile(r"perf_counter|timeit|time\.time|threading|Thread\(|cProfile|benchmark|chrono", re.IGNORECASE)
 NUMBER = re.compile(r"[-+]?\d[\d,]*\.?\d*(e[-+]?\d+)?")
 FILE_REF = re.compile(r"\b\w+\.py:(\d+)")
-EXCERPT = re.compile(r"^\s*// excerpt from (code/\S+)\s*$")
+EXCERPT = re.compile(r"^\s*(?://|#) excerpt from ((?:code|examples)/\S+)\s*$")
+CPP_INCLUDE = [ROOT / "code" / "cpp", *sorted(ROOT.glob("examples/*/cpp"))]
+PY_PATH = ":".join(str(d) for d in sorted(ROOT.glob("examples/*/python")))
 CPP_HEADERS = "#include <algorithm>\n#include <concepts>\n#include <vector>\n"
 
 
@@ -76,8 +81,9 @@ def compare(actual: str, expected: str | None, varying: bool) -> str:
 def run_python(code: str, tmp: Path) -> tuple[str, str]:
     src = tmp / "block.py"
     src.write_text(code)
+    env = {**os.environ, "PYTHONPATH": PY_PATH}
     p = subprocess.run([sys.executable, str(src)], capture_output=True, text=True, timeout=300, cwd=tmp,
-                       check=False)
+                       check=False, env=env)
     if p.returncode:
         last = p.stderr.strip().split("\n")[-1]
         if last.startswith("ModuleNotFoundError"):
@@ -95,7 +101,7 @@ def run_cpp(code: str, tmp: Path) -> tuple[str, str]:
     if not has_main:
         flags = ["-fsyntax-only"]
     cmd = ["clang++", "-std=c++23", "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-pthread",
-           "-I", str(ROOT / "code" / "cpp"), *flags, str(src)]
+           *(f"-I{d}" for d in CPP_INCLUDE), *flags, str(src)]
     if has_main:
         cmd += ["-o", str(exe)]
     c = subprocess.run(cmd, capture_output=True, text=True, check=False)
@@ -134,7 +140,7 @@ def main() -> int:
                 runner = {"python": run_python, "cpp": run_cpp}.get(b["lang"])
                 if runner is None:
                     continue
-                if b["lang"] == "cpp" and EXCERPT.match(b["code"].partition("\n")[0]):
+                if EXCERPT.match(b["code"].partition("\n")[0]):
                     result = check_excerpt(b["code"])
                     kind = "ok" if result == "ok" else "fail"
                     counts[kind] += 1

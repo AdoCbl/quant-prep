@@ -10,8 +10,8 @@ Every code block runs on its own (`uv run python file.py`); the comments show it
 pages: trading costs in [finance](finance.md#8-trading-costs), swaps market structure in
 [interest rates](rates.md#9-electronic-swaps-market-structure), and a full market-making
 system in [system design](../3-programming/system-design.md). Market making in event contracts is
-covered in [prediction markets](prediction-markets.md#7-making-markets-in-event-contracts). A tested limit order book is in
-[`code/python/quantprep/systems/order_book.py`](../../code/python/quantprep/systems/order_book.py).
+covered in [prediction markets](prediction-markets.md#7-making-markets-in-event-contracts). A tested limit order book, in Python and C++, is the
+[matching engine](../4-low-latency/low-latency-matching-engine.md) worked example.
 
 Contents:
 

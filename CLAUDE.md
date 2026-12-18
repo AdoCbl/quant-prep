@@ -4,7 +4,7 @@ Interview-prep wiki for Quant Researcher and Quant Developer roles. See README.m
 
 ## Commands
 - Python: `uv sync`, `uv run pytest`, `uv run ruff check .`
-- C++: `make -C code/cpp test`, `make -C code/cpp sanitize` (C++20, clang++, header-only code in `code/cpp`, one test executable per `code/cpp/test_*.cpp`)
+- C++: `make -C code/cpp test`, `make -C code/cpp sanitize` (C++20, clang++, header-only code in `code/cpp`, one test executable per `code/cpp/test_*.cpp`); each `examples/<name>/cpp` has the same Makefile targets
 - Code examples: `uv run python tools/check_code_blocks.py [path-filter]` runs every Python and C++ block in the
   notes and compares with the ```text output block after it. Run it after editing any example; outputs on the page
   must come from a real run.
@@ -21,6 +21,9 @@ Interview-prep wiki for Quant Researcher and Quant Developer roles. See README.m
   and a link, never a second copy (tables, code or explanations).
 - Each problem: statement, solution, key insight, common follow-ups.
 - Reusable tested code lives in `code/python/quantprep` (tests in `code/python/tests`) or `code/cpp`.
+  Complete worked-example systems (the matching engine) live in `examples/<name>/{cpp,python}`, one
+  folder per example, listed in `examples/README.md`; pages show their code as `excerpt from` blocks
+  that the code check matches word for word against the files.
   Every implementation gets a test that checks a known identity or closed form (e.g. put-call parity,
   MC vs analytic price), not just "runs without error". List new modules in `code/README.md`.
 - When helping practice: give hints before full solutions unless asked; for brainteasers, ask for

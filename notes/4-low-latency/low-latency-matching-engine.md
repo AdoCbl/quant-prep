@@ -9,9 +9,12 @@ C++ class built the way the rest of this chapter recommends: prices as integer t
 instead of trees, a memory pool instead of `new`, and no allocation after start-up. It is part of
 the [low-latency C++](low-latency.md) chapter.
 
-The class is [`code/cpp/matching_engine.hpp`](../../code/cpp/matching_engine.hpp), about 230 lines
-with comments, and its test is [`code/cpp/test_matching_engine.cpp`](../../code/cpp/test_matching_engine.cpp)
-(`make -C code/cpp test`). The code on this page is copied from that file and checked against it.
+The code is in [`examples/matching_engine/`](../../examples/matching_engine/): the C++ class
+[`cpp/matching_engine.hpp`](../../examples/matching_engine/cpp/matching_engine.hpp) (about 230 lines
+with comments) and its test (`make -C examples/matching_engine/cpp test`), and a Python version with
+the same rules and interface, [`python/matching_engine.py`](../../examples/matching_engine/python/matching_engine.py),
+whose tests also check that both languages produce identical trades (`uv run pytest examples`). The
+code on this page is copied from those files, and the code check confirms it matches them.
 The textbook version, built on `std::map` and `std::list` and short enough to write in an
 interview, is in [algorithms in C++, section 8](../3-programming/algorithms-cpp.md#8-trading-flavoured-vwap-order-book-fenwick-tree).
 How a whole exchange is built around an engine like this (sequencer, replicated log, gateways,
@@ -24,10 +27,11 @@ Contents:
 3. [Order IDs that can't go stale](#3-order-ids-that-cant-go-stale)
 4. [Adding and matching an order](#4-adding-and-matching-an-order)
 5. [Using it](#5-using-it)
-6. [How it is tested](#6-how-it-is-tested)
-7. [Extensions interviewers ask about](#7-extensions-interviewers-ask-about)
-8. [Interview questions](#8-interview-questions)
-9. [Glossary](#9-glossary)
+6. [The Python version](#6-the-python-version)
+7. [How it is tested](#7-how-it-is-tested)
+8. [Extensions interviewers ask about](#8-extensions-interviewers-ask-about)
+9. [Interview questions](#9-interview-questions)
+10. [Glossary](#10-glossary)
 
 ---
 
@@ -85,12 +89,12 @@ same `next` field. Taking a slot, linking it into a level and unlinking it are e
 moves, and none of them calls the allocator.
 
 ```cpp
-// excerpt from code/cpp/matching_engine.hpp
+// excerpt from examples/matching_engine/cpp/matching_engine.hpp
     struct Order {
         Qty qty = 0;
         std::uint32_t level = 0;  // index into the side's level array
         std::uint32_t prev = kNil, next = kNil;
-        std::uint32_t gen = 0;
+        std::uint32_t gen = 1;  // starts at 1, so ID 0 (returned with rejects) is never valid
         Side side = Side::Buy;
         bool live = false;
     };
@@ -132,10 +136,11 @@ Once an order is filled or cancelled its slot is reused. If the ID were only the
 late cancel for the old order would cancel whichever new order now sits in that slot. So each slot
 also keeps a **generation** count that goes up every time the slot is freed, and the ID carries
 both: the generation in the high 32 bits and the slot in the low 32. `find` accepts an ID only if
-the slot holds a live order with the same generation.
+the slot holds a live order with the same generation. Generations start at 1, so ID 0, which `add`
+returns with a reject, can never match a real order.
 
 ```cpp
-// excerpt from code/cpp/matching_engine.hpp
+// excerpt from examples/matching_engine/cpp/matching_engine.hpp
     static OrderId make_id(std::uint32_t slot, std::uint32_t gen) {
         return (static_cast<OrderId>(gen) << 32) | slot;
     }
@@ -176,7 +181,7 @@ taker even if the order never rests), matches, and then either rests the remaind
 its level or frees the slot.
 
 ```cpp
-// excerpt from code/cpp/matching_engine.hpp
+// excerpt from examples/matching_engine/cpp/matching_engine.hpp
     AddResult add(Side side, Price px, Qty qty, Tif tif = Tif::Day) {
         const std::int64_t lvl = px - min_px_;
         if (lvl < 0 || lvl >= n_levels_) return {0, Reject::BadPrice, 0, 0};
@@ -212,7 +217,7 @@ fills the oldest order first, frees each maker that is filled completely, and mo
 on when a level empties.
 
 ```cpp
-// excerpt from code/cpp/matching_engine.hpp
+// excerpt from examples/matching_engine/cpp/matching_engine.hpp
     // Trade an incoming order against the opposite side; returns the quantity still unfilled.
     Qty match(std::uint32_t taker, Side side, std::int64_t limit, Qty qty) {
         const bool buy = side == Side::Buy;
@@ -252,8 +257,8 @@ special case.
 
 The program below builds a small book, sends a buy that sweeps two price levels, then a sell
 immediate-or-cancel order that is only partly filled, and finally cancels an order that has
-already been filled. IDs are printed in hexadecimal so the generation shows: taker `100000005`
-is slot 5 on its second use.
+already been filled. IDs are printed in hexadecimal so the generation shows: `100000002` is slot 2
+on its first use, and taker `200000005` is slot 5 on its second.
 
 ```cpp
 // Using the matching engine: build a small book, send an aggressive order, cancel with a stale ID.
@@ -317,13 +322,13 @@ book:
    9999 | bid  30 | ask   0
    9998 | bid  50 | ask   0
 buy 70 up to 10002, day order:
-  trade 20 @ 10001  maker 2  taker 5 (buy)
-  trade 40 @ 10001  maker 3  taker 5 (buy)
-  trade 10 @ 10002  maker 4  taker 5 (buy)
+  trade 20 @ 10001  maker 100000002  taker 100000005 (buy)
+  trade 40 @ 10001  maker 100000003  taker 100000005 (buy)
+  trade 10 @ 10002  maker 100000004  taker 100000005 (buy)
   filled 70, resting 0
 sell 100 at 9998 or better, immediate-or-cancel:
-  trade 30 @ 9999  maker 1  taker 100000005 (sell)
-  trade 50 @ 9998  maker 0  taker 100000005 (sell)
+  trade 30 @ 9999  maker 100000001  taker 200000005 (sell)
+  trade 50 @ 9998  maker 100000000  taker 200000005 (sell)
   filled 80, resting 0
 cancel a1 (already filled): unknown ID
 book:
@@ -338,11 +343,121 @@ empty and reports an unknown ID.
 
 ---
 
-## 6. How it is tested
+## 6. The Python version
+
+[`matching_engine.py`](../../examples/matching_engine/python/matching_engine.py) has the same rules,
+the same calls (`add`, `cancel`, `reduce`, `best_bid`, `best_ask`, `depth`, `resting`) and the same
+reject reasons. The data structures are the ones a Python programmer would choose, not a copy of
+the C++ layout, because Python's costs are different: each interpreted step costs far more than a
+cache miss, so the job is to lean on the built-in types, which are written in C.
+
+| C++ | Python | Why |
+|---|---|---|
+| Flat array of levels indexed by price | `dict` of price to level, plus a sorted list of active prices | A Python list of mostly empty level objects would waste memory and buy nothing; the sorted list keeps the best price at its end, and emptying the best level is `list.pop()`, which is O(1) |
+| Intrusive list through a pool | A `dict` of order ID to order for each level | A `dict` keeps insertion order, so its first key is the oldest order (time priority), and deleting from the middle is O(1): cancels need no lazy-deletion trick |
+| Slot plus generation in the ID | Sequential IDs that are never reused | There is no pool to reuse, so a late cancel for a filled order simply finds nothing |
+| Template listener | Trades returned in the `add` result | Simple to test; a callback works too if the caller prefers |
+| Level keeps a running total | `depth` sums the level | Kept short; add a running total if depth is read often |
+
+Asks are stored in the sorted list as minus their price, so that on both sides the best price is
+the largest key and sits at the end of the list. The matching loop reads almost the same as the
+C++ one:
+
+```python
+# excerpt from examples/matching_engine/python/matching_engine.py
+    def _match(self, taker: int, side: Side, limit: int, qty: int) -> list[Trade]:
+        other = Side.SELL if side is Side.BUY else Side.BUY
+        trades: list[Trade] = []
+        while qty > 0:
+            best = self._best(other)
+            if best is None or (best > limit if side is Side.BUY else best < limit):
+                break                                   # empty, or no longer crosses
+            level = self._levels[other][best]
+            while qty > 0 and level:
+                maker = level[next(iter(level))]        # the oldest order at this price
+                fill = min(qty, maker.qty)
+                trades.append(Trade(maker.id, taker, side, best, fill))
+                qty -= fill
+                maker.qty -= fill
+                if maker.qty == 0:
+                    del level[maker.id]
+                    del self._orders[maker.id]
+            if not level:
+                self._drop_level(other, best)
+        return trades
+```
+
+The same scenario as in section 5 gives the same trades and book. Only the IDs differ, because
+the Python engine numbers its orders 1, 2, 3 and so on:
+
+```python
+# The same scenario as the C++ demo, through the Python engine.
+from matching_engine import MatchingEngine, Side, Tif
+
+book = MatchingEngine(9_950, 10_050, 1_000)   # prices in ticks, at most 1,000 resting orders
+
+
+def show(lo, hi):
+    for px in range(hi, lo - 1, -1):
+        bid, ask = book.depth(Side.BUY, px), book.depth(Side.SELL, px)
+        if bid or ask:
+            print(f"  {px:5d} | bid {bid:3d} | ask {ask:3d}")
+
+
+def report(result):
+    for t in result.trades:
+        print(f"  trade {t.qty} @ {t.price}  maker {t.maker}  taker {t.taker} ({t.taker_side.value})")
+    print(f"  filled {result.filled}, resting {result.resting}")
+
+
+book.add(Side.BUY, 9_998, 50)
+book.add(Side.BUY, 9_999, 30)
+a1 = book.add(Side.SELL, 10_001, 20)
+book.add(Side.SELL, 10_001, 40)               # same price, behind a1 in the queue
+book.add(Side.SELL, 10_002, 25)
+print("book:")
+show(9_990, 10_010)
+
+print("buy 70 up to 10002, day order:")
+report(book.add(Side.BUY, 10_002, 70))
+print("sell 100 at 9998 or better, immediate-or-cancel:")
+report(book.add(Side.SELL, 9_998, 100, Tif.IOC))
+
+print(f"cancel a1 (already filled): {'cancelled' if book.cancel(a1.id) else 'unknown ID'}")
+print("book:")
+show(9_990, 10_010)
+print(f"best bid: {book.best_bid() or 'none'}, best ask: {book.best_ask()}, "
+      f"orders resting: {book.resting()}")
+```
+
+```text
+book:
+  10002 | bid   0 | ask  25
+  10001 | bid   0 | ask  60
+   9999 | bid  30 | ask   0
+   9998 | bid  50 | ask   0
+buy 70 up to 10002, day order:
+  trade 20 @ 10001  maker 3  taker 6 (buy)
+  trade 40 @ 10001  maker 4  taker 6 (buy)
+  trade 10 @ 10002  maker 5  taker 6 (buy)
+  filled 70, resting 0
+sell 100 at 9998 or better, immediate-or-cancel:
+  trade 30 @ 9999  maker 2  taker 7 (sell)
+  trade 50 @ 9998  maker 1  taker 7 (sell)
+  filled 80, resting 0
+cancel a1 (already filled): unknown ID
+book:
+  10002 | bid   0 | ask  15
+best bid: none, best ask: 10002, orders resting: 1
+```
+
+---
+
+## 7. How it is tested
 
 An order book can pass a few hand-picked cases and still be wrong in ways that only show up after
-thousands of mixed operations. The test, [`test_matching_engine.cpp`](../../code/cpp/test_matching_engine.cpp),
-has four parts:
+thousands of mixed operations. The C++ test, [`test_matching_engine.cpp`](../../examples/matching_engine/cpp/test_matching_engine.cpp),
+has four parts, and the Python tests, [`test_matching_engine.py`](../../examples/matching_engine/python/test_matching_engine.py), repeat the first three:
 
 1. **A worked scenario** with every trade and book state checked by hand, including slot reuse:
    a cancelled order's slot is given to a new order, the new ID differs, and the old ID can't
@@ -364,12 +479,24 @@ To check that the test would catch real mistakes, it was run against deliberatel
 of the engine. Each was caught: filling the newest order at a level instead of the oldest (the
 scenario's first trade check), never raising the generation (the slot reuse check), allowing
 `reduce` to an equal quantity (the reference comparison), and updating the best bid wrongly (the
-reference comparison). `make -C code/cpp sanitize` also runs the test under AddressSanitizer and
+reference comparison). The same four kinds of mistake planted in the Python engine (one of them
+removing the wrong entry from the sorted price list) were caught as well. `make -C
+examples/matching_engine/cpp sanitize` runs the C++ test under AddressSanitizer and
 UndefinedBehaviorSanitizer.
+
+**The two languages check each other.** [`cpp/replay.cpp`](../../examples/matching_engine/cpp/replay.cpp)
+reads a text stream of commands and prints every trade and the book after each command. A Python
+test generates 50,000 random commands, runs them through the C++ engine with that program and
+through the Python engine, and requires the two outputs to be identical line by line. Two
+implementations written in different styles rarely make the same mistake, so agreement is strong
+evidence that both are right. Writing this test also exposed a flaw in the first C++ version: a
+rejected order returned ID 0, which was also the valid ID of the first order in slot 0, so
+cancelling a reject's ID could cancel a real order. Starting generations at 1 fixed it, and the
+C++ test now checks it.
 
 ---
 
-## 7. Extensions interviewers ask about
+## 8. Extensions interviewers ask about
 
 - **Change the price, or raise the quantity.** Both would let an order move ahead of others that
   arrived earlier, so exchanges treat them as cancel and re-add, and the order loses its place.
@@ -395,7 +522,7 @@ UndefinedBehaviorSanitizer.
 
 ---
 
-## 8. Interview questions
+## 9. Interview questions
 
 **Q1. Why a flat array of price levels rather than a `std::map`? When would you not use one?**
 A map lookup walks a tree, and each node is a separate allocation, so a lookup is a chain of
@@ -435,7 +562,7 @@ crossed, and check the test by breaking the code on purpose and confirming the t
 
 ---
 
-## 9. Glossary
+## 10. Glossary
 
 | Term | Meaning |
 |---|---|
@@ -452,6 +579,7 @@ crossed, and check the test by breaking the code on purpose and confirming the t
 | Generation count | A number raised each time a slot is reused, so old IDs for the slot can be recognised |
 | Listener | The object the engine reports trades to; here a template parameter, so calls can be inlined |
 | Reference implementation | A simple, slow, obviously correct version used to check a fast one |
+| Differential testing | Running two independent implementations on the same input and comparing their outputs |
 | Price improvement | Trading at a better price than the order's limit |
 | Self-trade prevention | Stopping two orders from the same firm trading with each other |
 | Iceberg order | An order that shows only part of its size at a time |

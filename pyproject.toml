@@ -23,7 +23,7 @@ build-backend = "hatchling.build"
 packages = ["code/python/quantprep"]
 
 [tool.pytest.ini_options]
-testpaths = ["code/python/tests"]
+testpaths = ["code/python/tests", "examples"]
 
 [tool.ruff]
 line-length = 100

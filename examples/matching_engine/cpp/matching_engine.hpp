@@ -35,7 +35,7 @@ enum class Tif : std::uint8_t { Day, Ioc };  // time in force: rest the remainde
 enum class Reject : std::uint8_t { None, BadPrice, BadQty, PoolFull };
 
 struct AddResult {
-    OrderId id;      // valid even when the order did not rest (it appears in trade reports)
+    OrderId id;      // 0 if rejected; otherwise valid even if the order did not rest
     Reject reject;   // None if accepted
     Qty filled;      // traded on arrival
     Qty resting;     // left in the book (0 for immediate-or-cancel)
@@ -50,7 +50,7 @@ class MatchingEngine {
         Qty qty = 0;
         std::uint32_t level = 0;  // index into the side's level array
         std::uint32_t prev = kNil, next = kNil;
-        std::uint32_t gen = 0;
+        std::uint32_t gen = 1;  // starts at 1, so ID 0 (returned with rejects) is never valid
         Side side = Side::Buy;
         bool live = false;
     };

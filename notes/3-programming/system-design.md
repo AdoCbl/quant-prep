@@ -17,7 +17,7 @@ This page has four parts:
 
 New to system design? Start with the slower, fully worked [step-by-step example](system-design-example.md) (a real-time risk and P&L service, with a runnable prototype).
 
-Abbreviations are spelled out on first use, and a glossary is at the end. A tested order book is in [`code/python/quantprep/systems/order_book.py`](../../code/python/quantprep/systems/order_book.py).
+Abbreviations are spelled out on first use, and a glossary is at the end. A tested order book, in Python and C++, is the [matching engine](../4-low-latency/low-latency-matching-engine.md) worked example.
 
 ---
 
@@ -207,7 +207,7 @@ Know this one for any role that uses kdb+:
 **Prompt**: "Design the engine that matches buy and sell orders."
 
 - **Rules**: price-time priority. The best price trades first; at equal prices, the earliest order trades first.
-- **Data structures** (implemented and tested in [`order_book.py`](../../code/python/quantprep/systems/order_book.py)):
+- **Data structures** (implemented and tested in Python and C++ in the [matching engine](../4-low-latency/low-latency-matching-engine.md) worked example):
   - For each side, the price levels, kept sorted so the best price is found in O(1). Each level holds a queue of orders in arrival order.
   - A map from order ID to order, so cancels are O(1).
   - Prices stored as **integer ticks**, never floating point.
