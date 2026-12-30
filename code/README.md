@@ -25,9 +25,9 @@ code/
 |---|---|---|---|
 | `python/quantprep/pricing/` | Black-Scholes price | `test_black_scholes.py` (put-call parity) | [finance](../notes/2-markets/finance.md#6-options) |
 | `python/quantprep/numerics/` | Bisection, Newton, secant, safeguarded Newton, implied volatility, bond yield; gradient descent, Newton, Levenberg-Marquardt | `test_numerics.py` (implied volatility round trip, quadratic convergence, roots on the bracket ends) | [numerical methods](../notes/1-math/numerical-methods.md) |
-| `python/quantprep/classics/` | Hash map, heap, LRU cache, trie, union-find, streaming statistics, binary search | `test_classics.py` (each checked against the built-in equivalent) | [Python](../notes/3-programming/python.md#12-classic-implementations-with-code) |
-| `python/quantprep/analytics/` | Risk and scenario engine: positions, bumped Greeks, scenario grids, Taylor P&L | `test_risk_engine.py` | [analytics engineering](../notes/6-interview/analytics-engineering.md#4-a-risk-and-scenario-engine-you-can-talk-through) |
-| `cpp/ring_buffer.hpp` | Lock-free single-producer, single-consumer ring buffer | `test_ring_buffer.cpp` (FIFO order, full/empty, and 1,000,000 items across two threads summing to n(n+1)/2; `make sanitize` runs it under ThreadSanitizer) | [system design](../notes/3-programming/system-design.md) |
+| `python/quantprep/classics/` | Hash map, heap, LRU cache, trie, union-find, streaming statistics, binary search | `test_classics.py` (each checked against the built-in equivalent) | [Python](../notes/4-programming/python.md#12-classic-implementations-with-code) |
+| `python/quantprep/analytics/` | Risk and scenario engine: positions, bumped Greeks, scenario grids, Taylor P&L | `test_risk_engine.py` | [analytics engineering](../notes/7-interview/analytics-engineering.md#4-a-risk-and-scenario-engine-you-can-talk-through) |
+| `cpp/ring_buffer.hpp` | Lock-free single-producer, single-consumer ring buffer | `test_ring_buffer.cpp` (FIFO order, full/empty, and 1,000,000 items across two threads summing to n(n+1)/2; `make sanitize` runs it under ThreadSanitizer) | [system design](../notes/4-programming/system-design.md) |
 
 ## Commands
 

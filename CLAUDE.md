@@ -11,9 +11,9 @@ Interview-prep wiki for Quant Researcher and Quant Developer roles. See README.m
 - Links: `uv run python tools/check_links.py` (every relative link and #anchor must resolve; run after any rename or heading change)
 
 ## Conventions
-- Notes are flat: `notes/<group>/<page>.md` (groups: 1-math, 2-markets, 3-programming, 4-low-latency,
-  5-ml-ai, 6-interview). No topic subfolders. Deeper pages share the topic prefix (`rates.md`,
-  `rates-sabr.md`). Figures go in `notes/<group>/img/`, figure and check code in `notes/<group>/scripts/`.
+- Notes are flat: `notes/<group>/<page>.md` (groups: 1-math, 2-markets,
+  3-prediction-markets, 4-programming, 5-low-latency, 6-ml-ai, 7-interview). No topic subfolders.
+  Deeper pages share the topic prefix (`rates.md`, `rates-sabr.md`). Figures go in `notes/<group>/img/`, figure and check code in `notes/<group>/scripts/`.
 - The main README is the only index. Add every new page there; there are no group READMEs.
 - Each page: H1 title, `[Back to the index](../../README.md#<group-anchor>)`, short intro, numbered
   sections, interview questions, glossary.

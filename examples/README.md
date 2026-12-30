@@ -16,7 +16,7 @@ examples/
 
 | Example | What it is | Tests | Explained in |
 |---|---|---|---|
-| [`matching_engine/`](matching_engine/) | A single-instrument order book with price-time priority, day and immediate-or-cancel orders, in C++ (tick-indexed levels, intrusive lists in a fixed pool, generation-counted IDs, no allocation after start-up) and in Python (insertion-ordered dicts and sorted price lists) | Both checked step by step against a reference book on random flow, with conservation of quantity; C++ also counts allocations; a Python test feeds the same 50,000 random commands to both languages and requires identical output | [matching engine](../notes/4-low-latency/low-latency-matching-engine.md) |
+| [`matching_engine/`](matching_engine/) | A single-instrument order book with price-time priority, day and immediate-or-cancel orders, in C++ (tick-indexed levels, intrusive lists in a fixed pool, generation-counted IDs, no allocation after start-up) and in Python (insertion-ordered dicts and sorted price lists) | Both checked step by step against a reference book on random flow, with conservation of quantity; C++ also counts allocations; a Python test feeds the same 50,000 random commands to both languages and requires identical output | [matching engine](../notes/5-low-latency/low-latency-matching-engine.md) |
 
 ## Commands
 

@@ -13,7 +13,7 @@ it shows its real output. Prices are illustrative round numbers.
 
 Related pages: [commodities](commodities.md) (carry, curves, storage, spreads),
 [option Greeks](greeks.md), [market making](market-making.md),
-[system design](../3-programming/system-design.md), [troubleshooting](../3-programming/troubleshooting.md).
+[system design](../4-programming/system-design.md), [troubleshooting](../4-programming/troubleshooting.md).
 Rates futures (Treasury basis, SOFR strip) have their own page: [Treasury and SOFR futures](rates-futures.md).
 
 Contents:
@@ -538,7 +538,7 @@ and scale. What interviewers look for:
 
 Earlier sections already contain three classic exercises: contract specs and variation margin
 (section 3), FIFO vs average-cost P&L with a reconciliation (section 4), and P&L explain (section 9).
-Three more follow. Others worth practising are in the [DSA page](../3-programming/algorithms.md#9-trading-flavoured-problems)
+Three more follow. Others worth practising are in the [DSA page](../4-programming/algorithms.md#9-trading-flavoured-problems)
 (rolling VWAP, order book, Fenwick tree).
 
 **Exercise 1: daily P&L by desk across products and currencies.**

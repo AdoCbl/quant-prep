@@ -386,7 +386,7 @@ print(f"5y zero rate {-np.log(closed_form) / T:.4%}")                       # 4.
 **What an algorithmic swaps desk builds:** a real-time curve from futures and the latest trades, a
 price for each RFQ (mid + spread for size, risk and client), automatic hedging with Treasury
 futures, inventory limits, and post-trade analysis of markouts and win rates. The
-[system design page](../3-programming/system-design.md) has a worked design, and the
+[system design page](../4-programming/system-design.md) has a worked design, and the
 [trading and market-making page](market-making.md) covers the quoting models.
 
 ---
