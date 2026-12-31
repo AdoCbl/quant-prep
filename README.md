@@ -54,10 +54,10 @@ and link to it instead of repeating it.
 
 | Page | What it covers |
 |---|---|
-| [Prediction markets](notes/3-prediction-markets/prediction-markets.md) | Start here: event contracts as binary options, price vs probability and the cost of cash, YES/NO books, fees shaped like p(1 − p) and the no-trade band, resolution and venue risk |
-| [Arbitrage and links to other markets](notes/3-prediction-markets/prediction-markets-arbitrage.md) | Outcomes that add up to one, strike ladders, related contracts checked with a linear program, the same event on two venues, rate-decision contracts against fed funds futures, index contracts against the options smile |
-| [Market making](notes/3-prediction-markets/prediction-markets-market-making.md) | The LMSR and constant-product automated market makers, quoting with an inventory skew, news and resolution, risk by scenario across related contracts |
-| [Forecasting and sizing](notes/3-prediction-markets/prediction-markets-forecasting.md) | Favourite-longshot bias, Brier score, log loss and calibration, prices as martingales, pooling and extremising forecasts, Kelly for one and several outcomes |
+| [Prediction markets](notes/3-prediction-markets/prediction-markets.md) | Start here: what an event contract is, how its price relates to a probability, the YES/NO order book, fees, and risks from the contract's rules |
+| [Arbitrage and links to other markets](notes/3-prediction-markets/prediction-markets-arbitrage.md) | Prices that can't all be right: outcomes that must add up to one, strike ladders, related contracts, the same event on two venues; comparing with fed funds futures and with options |
+| [Market making](notes/3-prediction-markets/prediction-markets-market-making.md) | Automated market makers (the LMSR and constant-product pools), quoting on an order book, news and resolution, risk across related contracts |
+| [Forecasting and sizing](notes/3-prediction-markets/prediction-markets-forecasting.md) | How good market prices are, scoring and combining forecasts, prices as martingales, how much to bet with the Kelly rule |
 
 ## 4. Programming
 

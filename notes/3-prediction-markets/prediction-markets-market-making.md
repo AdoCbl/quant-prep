@@ -2,40 +2,39 @@
 
 [Back to the index](../../README.md#3-prediction-markets)
 
-Who quotes event contracts and how. Thin markets often rely on an automated market maker, a
-formula that always quotes and is paid for by a subsidy. Busy markets have human and algorithmic
-market makers on an order book, and for them the general ideas of
-[market making](../2-markets/market-making.md) (adverse selection, inventory, markouts) apply with
-a few twists: the payoff jumps to 0 or 1, there is usually nothing to delta hedge with, and many
-contracts depend on the same event. Each term is explained the first time it appears; a glossary
-is at the end.
+A market maker is someone who is always ready to buy and sell, earning the gap between their bid
+and offer. In small prediction markets this job is often done by a formula, called an
+**automated market maker**, and the venue pays for its losses. In busy markets people and trading
+programs quote on an order book. They use the same ideas as in any
+[market making](../2-markets/market-making.md), with three differences: the contract's value
+jumps to 0 or 1 at the end, there is usually nothing to hedge with, and many contracts depend on
+the same event. Terms are explained when they first appear, and there is a glossary at the end.
 
 Contents:
 
-1. [The LMSR: an automated market maker with a bounded loss](#1-the-lmsr-an-automated-market-maker-with-a-bounded-loss)
-2. [The constant-product pool](#2-the-constant-product-pool)
-3. [Quoting by hand: fair value, spread and inventory skew](#3-quoting-by-hand-fair-value-spread-and-inventory-skew)
+1. [The LMSR](#1-the-lmsr)
+2. [Constant-product pools](#2-constant-product-pools)
+3. [Quoting on an order book](#3-quoting-on-an-order-book)
 4. [News, resolution and hedging](#4-news-resolution-and-hedging)
-5. [Risk by scenario across related contracts](#5-risk-by-scenario-across-related-contracts)
+5. [Risk across related contracts](#5-risk-across-related-contracts)
 6. [Interview questions](#6-interview-questions)
 7. [Glossary](#7-glossary)
 
 ---
 
-## 1. The LMSR: an automated market maker with a bounded loss
+## 1. The LMSR
 
-Thin markets need someone who always quotes. The **logarithmic market scoring rule** (LMSR), from
-Robin Hanson, is an automated market maker that prices every outcome from one formula and never
-runs out of willingness to trade. It keeps track of how many shares `q_i` of each outcome it has
-sold and charges by a cost function:
+The **logarithmic market scoring rule** (LMSR), proposed by Robin Hanson, is the best-known
+automated market maker. It quotes a price for every outcome at all times. It keeps count of how
+many shares `q_i` of each outcome it has sold, and charges according to a cost function:
 
 ```
 C(q) = b · ln( Σ exp(q_i / b) )          price_i = exp(q_i / b) / Σ_j exp(q_j / b)
 ```
 
-The prices are a softmax of the quantities, so they are always between 0 and 1 and add up to 1.
-A trade costs the change in `C`. The parameter `b` sets the liquidity: a bigger `b` means prices
-move less per share, but the market maker can lose more.
+The price formula is a softmax, so prices are always between 0 and 1 and add up to 1. A trade
+costs the difference in `C` before and after it. The number `b` controls liquidity: with a larger
+`b`, each share moves the price less, but the market maker can lose more.
 
 ```python
 """Logarithmic market scoring rule (LMSR): an automated market maker that always quotes.
@@ -80,30 +79,33 @@ start prices [0.5 0.5]
 loss if 10,000 YES shares win: 69.31; bound b ln 2 = 69.31
 ```
 
-Two things to notice. The average price paid (0.5619) is between the price before (0.50) and
-after (0.6225): the trade walks up its own price, like eating through an order book. And the
-market maker's worst case is bounded at `b · ln(n)` for `n` outcomes, however lopsided the trading
-gets. That bound is the subsidy the operator pays to have a market that always quotes.
+The 50 shares cost 0.5619 each on average, between the price before the trade (0.50) and after it
+(0.6225). The trade pushes the price up as it goes, much like a large order working through an
+order book.
 
-Why the name: the LMSR is the market version of the log scoring rule
-([forecasting, section 2](prediction-markets-forecasting.md#2-scoring-forecasts-brier-score-log-loss-and-calibration)).
-A trader who moves the price from `p` to `p'` is paid as if they had been scored on the log rule
-for the new forecast, minus the score of the old one. Since the log rule is proper, the trade
-that maximises a trader's expected payoff moves the price exactly to their belief.
+However much one side is bought, the market maker can't lose more than `b · ln(n)`, where `n` is
+the number of outcomes. Here that is 69.31. That bound is the most the venue can pay to keep the
+market open.
 
-Choosing `b` is the design decision. Too small and the first trader moves the price to their
-belief for almost nothing, so nobody else gets a useful price; too large and the operator pays
-out up to `b ln n` to a few informed traders. A **liquidity-sensitive** variant lets `b` grow with
-the amount traded, so the market starts cheap to move and gets deeper as interest builds.
+The name comes from the log scoring rule used to grade forecasts (see
+[forecasting](prediction-markets-forecasting.md#2-scoring-forecasts)). A trader who moves the price
+from `p` to `p'` is paid as if they were graded on their new forecast minus the grade of the old
+one. That rule rewards honest forecasts, so a trader makes the most, on average, by moving the
+price exactly to what they believe and then stopping.
+
+Choosing `b` is the main decision. If it is too small, the first trader can move the price
+anywhere for very little, and the price says little. If it is too large, the venue may pay up to
+`b ln n` to a few well-informed traders. One variant lets `b` grow as more is traded, so the
+market starts cheap to move and gets deeper as interest grows.
 
 ---
 
-## 2. The constant-product pool
+## 2. Constant-product pools
 
-Blockchain markets also used **constant-product pools**, the design of decentralised exchanges: a
-pool holds YES and NO tokens and only trades in ways that keep `yes × no` constant. To buy YES,
-your dollars mint YES-NO pairs, the NO tokens go into the pool, and the pool pays out YES tokens
-until the product is back to where it was. The price of YES is the pool's share of NO,
+Blockchain markets also used **constant-product pools**, the design used by many cryptocurrency
+exchanges. The pool holds YES and NO tokens and only trades in ways that keep `yes × no` the same.
+When you buy YES, your dollars are used to create YES-NO pairs. The NO tokens go into the pool, and
+the pool gives you YES tokens until the product is back where it was. The price of YES is
 `no / (yes + no)`.
 
 ```python
@@ -153,24 +155,28 @@ LMSR loss: owes 262.31, took in 200, loses 62.31 (bound b ln 2 = 69.31)
 pool: put in 100 of pairs, holds 33.33 YES at the end, loses 66.67
 ```
 
-The two behave alike for small trades and differ for big ones. For the same $200 trade the pool
-gave a better average price (0.75 against 0.76) but its quoted price jumped further, to 0.90. Both
-lose when an informed trader is right, the LMSR up to its `b ln n` bound and the pool up to the
-liquidity providers' deposit. In a pool that loss falls on the people who supplied the tokens.
-Before resolution it looks like the "impermanent loss" of any decentralised exchange, but here it
-becomes permanent, because the price always ends at 0 or 1, as far from the start as it can get.
-That is one reason these markets later moved to order books once enough human market makers took
-part.
+For small trades the two designs give almost the same price. For a large $200 trade the pool gave
+a slightly better average price (0.75 against 0.76), but its price afterwards jumped further, to
+0.90.
+
+Both lose money when an informed trader turns out to be right. The LMSR's loss is limited to
+`b ln n`. The pool's loss is limited to what was put into it, and it falls on the people who
+supplied the tokens, the **liquidity providers**. On an ordinary exchange this kind of loss can
+shrink again if the price comes back, which is why it's called "impermanent loss". In a prediction
+market the price always ends at 0 or 1, as far from where it started as it can be, so the loss is
+final. That is one reason these markets moved to order books once enough market makers took part.
 
 ---
 
-## 3. Quoting by hand: fair value, spread and inventory skew
+## 3. Quoting on an order book
 
-On an order book a market maker sets a **fair value** (the probability), a spread around it, and
-a skew for inventory. The skew follows the Avellaneda-Stoikov idea from the
-[market-making page](../2-markets/market-making.md): shift the middle of your quotes against your
-position, by risk aversion times position times variance. For a contract held to resolution the
-variance is that of a 0/1 payoff, `p(1 − p)`.
+A market maker on an order book decides on a **fair value** (their own probability), a spread
+around it, and how much to shift both quotes when they are holding a position.
+
+The shift follows the Avellaneda-Stoikov model from the
+[market-making page](../2-markets/market-making.md). The middle of the quotes moves against your
+position by risk aversion × position × variance. For a contract held to the end, the variance of
+its payout is `p(1 − p)`.
 
 ```python
 """Quoting an event contract: shift the middle of the quote against inventory, then round to cents.
@@ -202,49 +208,59 @@ inventory   reservation   bid    ask
       300      0.5712     0.55   0.59
 ```
 
-The ladder of quotes shows the mechanics: long 300 contracts, the quotes drop by about 3 cents, so
-the next fill is more likely to be a sale. Points specific to event contracts:
+When the market maker is long 300 contracts, both quotes drop by about 3 cents. That makes it more
+likely that the next trade is someone buying from them, which reduces the position.
 
-- **Round away from the middle.** Prices are in cents, so rounding the bid down and the ask up
-  keeps the spread at least as wide as intended.
-- **The variance is largest at 0.50.** The same inventory needs the biggest skew there and almost
-  none near 0 or 1, where the contract barely moves before resolution.
-- **The skew doesn't fade with time.** In the Avellaneda-Stoikov model the skew shrinks as time
-  runs out, because less price movement is left. For an event contract the variance still to
-  come is `p(1 − p)` however close resolution is
-  ([forecasting, section 3](prediction-markets-forecasting.md#3-prices-as-martingales)), and it
-  arrives all at once. Inventory close to resolution is a pure bet, so size limits should tighten
-  as it nears.
-- **Spreads in cents.** The tick is fixed, so at 0.02 the minimum spread is already 50% of the
-  price; at 0.50 it is 2%. Market makers quote extremes wider in relative terms and narrower in
-  cents.
+The quotes are rounded to whole cents, with the bid rounded down and the offer rounded up, so the
+spread never ends up narrower than intended.
+
+The same position needs the largest shift at a price of 0.50, where `p(1 − p)` is largest, and
+almost none near 0 or 1.
+
+In the Avellaneda-Stoikov model the shift gets smaller as the end approaches, because there is
+less time left for the price to move. That doesn't happen here. The remaining variance is
+`p(1 − p)` no matter how close the end is (see
+[forecasting, section 3](prediction-markets-forecasting.md#3-prices-as-martingales)), and it all
+arrives at once when the result is announced. A position held close to the end is simply a bet,
+so position limits should get tighter as the end approaches.
+
+Because the price step is a fixed cent, a one-cent spread is 2% of the price at 0.50 but 50% at
+0.02. Market makers tend to quote contracts near 0 and 1 with narrow spreads in cents but wide
+ones as a share of the price.
 
 ---
 
 ## 4. News, resolution and hedging
 
-- **Adverse selection is extreme around news.** When a result is announced, whoever sees it first
-  can lift every stale quote at once. Market makers pull or widen quotes ahead of scheduled
-  releases and watch the fastest sources (official feeds, newswires) to cancel within
-  milliseconds. Outside news windows, markouts (where the price is a few minutes after each fill)
-  show which flow is informed.
-- **The price jumps to 0 or 1 at resolution.** There is no smooth path to hedge along, so the
-  usual delta hedging doesn't exist. Shed inventory before resolution rather than hope.
-- **Hedges come from related markets.** A rates-decision contract can be hedged partly with
-  interest rate futures that price the same meeting
-  ([arbitrage, section 5](prediction-markets-arbitrage.md#5-rate-decisions-event-contracts-against-fed-funds-futures));
-  an index-level contract with a call spread; an election contract with other election contracts.
-  The hedge is imperfect and the basis between them is a risk of its own.
-- **Unscheduled events have no release time.** "Will X resign this month?" can resolve at any
-  moment, so there is no window to pull quotes for. Market makers quote these wider and smaller.
+Around news, the risk of trading with someone better informed is very high. When a result is
+announced, whoever sees it first can trade against every quote that hasn't been updated yet.
+Market makers pull or widen their quotes before scheduled releases, and follow the fastest sources
+(official feeds and newswires) so they can cancel within milliseconds. At other times they use
+markouts, which compare the price a few minutes after each trade with the trade price, to see
+which customers tend to be informed.
+
+At the end, the price jumps to 0 or 1. There is no gradual price path to hedge along, so the usual
+delta hedging isn't possible. The answer is to reduce positions before the end.
+
+Hedges come from related markets where they exist. A contract on a rate decision can be partly
+hedged with interest rate futures on the same meeting (see
+[arbitrage, section 5](prediction-markets-arbitrage.md#5-rate-decisions-and-fed-funds-futures)), a
+contract on an index level with a call spread, and an election contract with other contracts on
+the same election. These hedges are never exact, and the difference between the two is a risk of
+its own.
+
+Some events have no scheduled time, such as "will X resign this month?". They can be decided at
+any moment, so there is no time to pull quotes in advance. Market makers quote these with wider
+spreads and smaller sizes.
 
 ---
 
-## 5. Risk by scenario across related contracts
+## 5. Risk across related contracts
 
-A market maker quoting many markets on one election holds one big correlated position. Limits per
-contract miss that: what matters is the profit or loss in each way the world can turn out. List
-the scenarios, compute the book's P&L in each, and set limits on the worst ones.
+A market maker quoting many contracts on one election really has one big position on that
+election. Limits on each contract separately miss this. What matters is the profit or loss (P&L)
+in each possible outcome of the election. So you list the scenarios, work out the P&L of the whole
+book in each, and set limits on the bad ones.
 
 ```python
 """Risk on a book of related event contracts, by scenario rather than by contract."""
@@ -326,67 +342,67 @@ independent: expected P&L  -17.0, P(loss > 300) 28.7%
      linked: expected P&L  -17.0, P(loss > 300) 34.4%
 ```
 
-Three lessons from the output:
+Adding up each contract's worst case gives −1,595, but no scenario actually loses that much. The
+long "A wins" position and the short "A wins by > 5" position partly cancel. The real worst case
+is −795, when A loses and the Senate and turnout contracts both lose too.
 
-- **Per-contract worst cases add up to the wrong number.** Their sum is −1,595, but no scenario
-  loses that much: the long "A wins" and short "A wins by > 5" partly offset each other. The true
-  worst case is −795, when A loses and the Senate and turnout contracts both go wrong.
-- **The expected P&L depends only on each contract's own probability**, so linking the events
-  leaves it unchanged at −17.
-- **The tail depends on the links.** Once the Senate and turnout tend to follow A's result, the
-  chance of losing more than 300 rises from 28.7% to 34.4%. A book that is long all the
-  contracts that win together is a larger bet than it looks, which is why limits are set on
-  scenarios ("A loses"), not contracts.
+The expected P&L is −17 whether or not the events are linked, because it only depends on each
+contract's own probability.
+
+The chance of a large loss does depend on the links. If the Senate and turnout tend to follow A's
+result, the chance of losing more than 300 goes up from 28.7% to 34.4%. A book that holds several
+contracts that tend to win or lose together is a bigger bet than it looks. That's why risk limits
+are set on scenarios, such as "A loses", rather than on contracts.
 
 ---
 
 ## 6. Interview questions
 
-**Q1. You run an LMSR market maker with b = 1,000 on a two-outcome market. What is the most you can
-lose?**
-`b · ln 2 ≈ 693`. The bound holds however the trading goes, because the cost function is built so
-that the payout on the winning outcome minus the money collected can never exceed `b · ln n`.
-Raising `b` makes prices less sensitive to each trade and raises the worst-case subsidy in
+**Q1. You run an LMSR with b = 1,000 on a market with two outcomes. What's the most you can lose?**
+`b · ln 2`, about 693. That holds however people trade, because the cost function is built so that
+what you pay out on the winning outcome, minus what you collected, can never be more than
+`b · ln n`. A larger `b` makes each trade move the price less, and raises the worst-case loss in
 proportion.
 
 **Q2. How would you choose `b` for a new market?**
-From the subsidy I'm willing to pay and how far one trade should move the price. The worst case is
-`b ln n`, so a budget of $10,000 on a two-outcome market allows `b ≈ 14,400`. Then I'd check
-impact: with that `b`, buying $1,000 of YES at 0.50 moves the price a few points, which is about
-right for a market I want to be informative but not free to push around. If interest is uncertain,
-a liquidity-sensitive version that grows `b` with volume avoids overpaying on day one.
+I'd start from how much I'm willing to lose and how far one trade should move the price. The worst
+case is `b ln n`, so with $10,000 to spend on a two-outcome market, `b` can be about 14,400. Then I'd
+check: with that `b`, buying $1,000 of YES at 0.50 moves the price by about 3 points. That's
+reasonable for a market I want to be informative but not too easy to push around. If I don't know
+how much interest there will be, I'd use the variant where `b` grows with volume, so I don't
+overpay on the first day.
 
-**Q3. Why does the LMSR lead traders to report their true beliefs?**
-Because it is a running log scoring rule. Moving the price from `p` to `p'` pays the difference
-in log scores of the two forecasts, and the log rule is proper: the expected payoff is largest
-when `p'` is your true probability. A trader who believes 70% gains most by buying until the price
-is 70% and stopping there.
+**Q3. Why does the LMSR encourage traders to report what they really believe?**
+Because it pays traders the way the log scoring rule grades forecasts. Moving the price from `p` to
+`p'` pays the difference in log score between the two forecasts, and that rule is designed so your
+expected score is best when you give your true probability. A trader who thinks 70% makes the most,
+on average, by buying until the price is 70% and then stopping.
 
-**Q4. You are long 500 YES at 0.50 with a week to resolution. How do you quote?**
-Skew down: the reservation price moves by risk aversion × 500 × 0.25, so both quotes move below
-fair, tightening the offer to sell and widening the bid. As resolution approaches I'd tighten the
-skew and the size limit, because there's no hedge and the whole 0/1 variance arrives at once. I'd
-also look for a related market to lay off some of the risk.
+**Q4. You're long 500 YES at 0.50 with a week until the result. How do you quote?**
+I'd move both quotes down by risk aversion × 500 × 0.25, so my offer gets closer to the market
+and more likely to be hit, and my bid moves further away. As the result gets closer I'd keep the
+shift and tighten my size limit, because I have no hedge and the whole 0-or-1 outcome arrives at
+once. I'd also look for a related market where I could offset some of it.
 
-**Q5. How does adverse selection show up for a market maker here, and what do you do about it?**
-The informed traders are the ones who see the result or the news first. Around a scheduled release
-I'd widen or pull quotes, subscribe to the fastest official feed, and make sure cancels go out
-before the release time. Outside news windows I'd look at markouts to find which flow is informed
-and quote it wider.
+**Q5. How does trading with better-informed people show up here, and what do you do about it?**
+The informed traders are the ones who see the result or the news first. Before a scheduled release
+I'd widen or pull my quotes, take the fastest official feed I can get, and make sure my cancels go
+out before the release time. The rest of the time I'd look at markouts to find which customers'
+trades tend to move against me, and quote them wider.
 
-**Q6. Your book is within every per-contract limit. Why might risk still say no?**
-The contracts may all win or lose together. Per-contract limits treat "A wins", "A's party wins
-the Senate" and "high turnout" as separate bets, but they are driven by the same election. Risk
-looks at the P&L in each scenario and the chance of the bad ones, and correlation makes the tail
-fatter even when the expected P&L doesn't change.
+**Q6. Your book is inside every limit on each contract. Why might the risk team still object?**
+The contracts may all win or lose together. Limits on each contract treat "A wins", "A's party wins
+the Senate" and "turnout is high" as separate bets, but they all depend on the same election. Risk
+looks at the P&L in each scenario and how likely the bad scenarios are. When the events are linked,
+large losses get more likely even though the expected P&L stays the same.
 
-**Q7. What does a liquidity provider in a constant-product pool lose if the market resolves?**
-If traders mostly bought the side that wins, the pool paid out winning tokens and took in losing
-ones, so at resolution the provider holds fewer winning tokens than the pairs they deposited. In
-the example on this page, $100 of pairs ends as 33.33 winning tokens after one $200 buy. On an
-ordinary exchange the price might come back and the loss shrink; here it ends at 0 or 1, the
-furthest it can be from the start, so the "impermanent" loss is final. If traders had bought the
-losing side, the provider would gain instead: the pool is a bet against its traders.
+**Q7. What does a liquidity provider in a constant-product pool lose when the market ends?**
+If traders mostly bought the side that wins, the pool gave away winning tokens and took in losing
+ones, so at the end the provider has fewer winning tokens than they put in. In the example on this
+page, $100 of pairs ends up as 33.33 winning tokens after one $200 purchase. On an ordinary exchange
+the price might come back and the loss shrink, but here the price ends at 0 or 1, so the loss is
+final. If traders had mostly bought the losing side, the provider would have gained instead. In
+effect, the pool bets against the people trading with it.
 
 ---
 
@@ -394,16 +410,17 @@ losing side, the provider would gain instead: the pool is a bet against its trad
 
 | Term | Meaning |
 |---|---|
+| Market maker | A trader who always quotes a bid and an offer and earns the gap |
 | Automated market maker | A formula that quotes every outcome at all times, instead of people posting orders |
-| LMSR | Logarithmic market scoring rule: an automated market maker with prices from a softmax of quantities sold |
-| Liquidity parameter b | In the LMSR, how much the prices move per share; also sets the maximum loss b ln n |
-| Liquidity-sensitive LMSR | A variant where b grows with the amount traded |
-| Constant-product pool | A pool of YES and NO tokens that trades so the product of the two amounts stays the same |
-| Liquidity provider | Someone who deposits tokens into a pool and takes its profit or loss |
-| Impermanent loss | A pool's loss against simply holding the deposit; permanent once the price ends at 0 or 1 |
+| LMSR | Logarithmic market scoring rule: an automated market maker whose prices are a softmax of the shares sold |
+| Liquidity parameter b | In the LMSR, how little each share moves the price; also sets the maximum loss b ln n |
+| Softmax | A formula that turns any list of numbers into positive numbers that add up to 1 |
+| Constant-product pool | A pool of YES and NO tokens that trades so that the product of the two amounts stays the same |
+| Liquidity provider | Someone who puts tokens into a pool and takes its profit or loss |
+| Impermanent loss | A pool's loss compared with simply holding what was put in; permanent once the price ends at 0 or 1 |
 | Fair value | The market maker's own estimate of the probability |
-| Reservation price | Fair value shifted against inventory; the middle of the quotes |
-| Inventory skew | Moving both quotes against a position so the next fill is likely to reduce it |
-| Adverse selection | Trading with someone who knows more than you, so your fills tend to lose |
-| Markout | How the price moved some time after a fill; a measure of whether the counterparty was informed |
-| Scenario limit | A risk limit on the P&L in one way the world can turn out, rather than on a single contract |
+| Inventory skew | Shifting both quotes against a position so the next trade is likely to reduce it |
+| Adverse selection | Trading with someone who knows more than you, so your trades tend to lose |
+| Markout | How far the price moved some time after a trade; shows whether the other side was informed |
+| P&L | Profit and loss |
+| Scenario limit | A risk limit on the loss in one possible outcome, rather than on one contract |

@@ -2,46 +2,57 @@
 
 [Back to the index](../../README.md#3-prediction-markets)
 
-Whether a prediction market's price is a good forecast, how to score any forecaster, what a fair
-price path looks like, how to combine several forecasts, and how much to bet when you disagree
-with the price. Each term is explained the first time it appears; a glossary is at the end.
+This page asks four questions. How good are market prices as forecasts? How do you grade any
+forecaster, a market or a model? How do you combine several forecasts into one? And when you
+disagree with the price, how much should you bet? Terms are explained when they first appear, and
+there is a glossary at the end.
 
 Contents:
 
-1. [Is the price a good forecast?](#1-is-the-price-a-good-forecast)
-2. [Scoring forecasts: Brier score, log loss and calibration](#2-scoring-forecasts-brier-score-log-loss-and-calibration)
+1. [How good are market prices?](#1-how-good-are-market-prices)
+2. [Scoring forecasts](#2-scoring-forecasts)
 3. [Prices as martingales](#3-prices-as-martingales)
-4. [Combining forecasters: average, then extremise](#4-combining-forecasters-average-then-extremise)
-5. [Sizing a position: the Kelly rule](#5-sizing-a-position-the-kelly-rule)
-6. [Kelly across several outcomes](#6-kelly-across-several-outcomes)
+4. [Combining several forecasts](#4-combining-several-forecasts)
+5. [How much to bet: the Kelly rule](#5-how-much-to-bet-the-kelly-rule)
+6. [Kelly with several outcomes](#6-kelly-with-several-outcomes)
 7. [Interview questions](#7-interview-questions)
 8. [Glossary](#8-glossary)
 
 ---
 
-## 1. Is the price a good forecast?
+## 1. How good are market prices?
 
-Liquid prediction markets are usually well calibrated: of the events priced near 70%, about 70%
-happen. But there are known distortions:
+Prices in busy prediction markets are usually **well calibrated**: of the events priced around
+70%, about 70% happen. But some distortions are well known.
 
-- **Favourite-longshot bias.** Cheap contracts (longshots at a few cents) tend to be overpriced
-  and expensive ones (favourites) slightly underpriced. Some traders like lottery-like payoffs,
-  and shorting a 3-cent contract ties up 97 cents of collateral to earn 3.
-- **Cost of capital and fees** push prices away from 0 and 1
-  ([basics, sections 2 and 4](prediction-markets.md#2-price-probability-and-the-cost-of-waiting)).
-- **Thin markets and manipulation.** A few large orders can move a thinly traded price, and the
-  price may be followed for its signal value, which gives someone a reason to push it.
-- **Correlated beliefs.** Traders on one venue can share the same information and biases.
+The best known is the **favourite-longshot bias**. Contracts on unlikely events (long shots priced
+at a few cents) tend to be too expensive, and contracts on likely events (favourites) slightly too
+cheap. Some traders enjoy lottery-like bets. And correcting the price is unattractive: selling a
+3-cent contract means tying up 97 cents to make at most 3.
+
+Interest and fees also keep prices away from 0 and 1 (see the
+[basics page](prediction-markets.md#2-price-and-probability)).
+
+In markets with few orders, a few large trades can move the price. Because people treat the price
+as a forecast, someone may have a reason to push it.
+
+Traders on one venue may also share the same news sources and the same biases, so the market can
+be confidently wrong.
 
 ---
 
-## 2. Scoring forecasts: Brier score, log loss and calibration
+## 2. Scoring forecasts
 
-To judge any forecaster, market or model, use a **proper scoring rule**: one where your best
-score comes from reporting your true belief. The two standard ones are the **Brier score** (mean
-squared error between the probability and the 0/1 outcome; lower is better) and **log loss**
-(minus the average log of the probability you gave to what happened). Check **calibration** too:
-group forecasts into buckets and compare with how often the events happened.
+To grade a forecaster, use a **proper scoring rule**: a score that is best, on average, when the
+forecaster gives their true probability, so there is no gain from exaggerating. Two are standard:
+
+- The **Brier score** is the average squared difference between the forecast probability and the
+  outcome (1 if it happened, 0 if not). Lower is better.
+- **Log loss** is minus the average log of the probability the forecaster gave to what actually
+  happened. Lower is better. It punishes confident mistakes much more than the Brier score does.
+
+It's also worth checking **calibration**: group the forecasts into ranges, and compare each range
+with how often its events actually happened.
 
 ```python
 """Scoring probability forecasts: Brier score, log loss, and a calibration table."""
@@ -88,30 +99,30 @@ forecast bucket   overconfident: share that happened
   0.8-1.0           0.79   (1154 events)
 ```
 
-The overconfident forecaster gets the direction right but pushes everything towards 0 and 1, so in
-its 0.8–1.0 bucket only 79% of events happened, and its 0.0–0.2 bucket saw 22%. Both scores catch
-it; log loss punishes confident mistakes more heavily.
+The overconfident forecaster gets the direction right but pushes every forecast too close to 0 or
+1. Of the events it put at 80% to 100%, only 79% happened, and of those it put at 0% to 20%, 22%
+happened. Both scores show it is worse than the market forecaster.
 
-Calibration alone is not enough: a forecaster who always says the base rate (here 0.5) is
-perfectly calibrated and useless. A good forecast is calibrated and also **sharp**, meaning it
-spreads its forecasts away from the base rate. The Brier score rewards both at once.
+Calibration isn't enough on its own. A forecaster who always says the average rate (0.5 here) is
+perfectly calibrated and tells you nothing. A useful forecaster is calibrated and also willing to
+give forecasts far from the average when the evidence supports it, which is called **sharpness**.
+The Brier score rewards both.
 
 ---
 
 ## 3. Prices as martingales
 
-If a market prices an event correctly, its price is the conditional probability given what is
-known so far, so it is a **martingale**: the best guess of tomorrow's price is today's. Two checks
-follow:
+If a market prices an event correctly, its price at any moment is the probability of the event
+given everything known so far. A price like that is a **martingale**: on average, tomorrow's price
+equals today's. This gives two checks you can run:
 
-- The average final payoff (0 or 1) over many such contracts equals the average starting price.
-- The squared price changes add up, on average, to exactly `p₀(1 − p₀)`, the variance of the final
-  payoff. A fair price can't move more than that in total; any extra movement is noise. Real
-  markets that bounce around too much fail this check, a sign of **excess volatility** you can
-  trade against by fading moves.
+- Over many contracts, the average final payout (0 or 1) equals the average starting price.
+- The squared changes in the price add up, on average, to `p₀(1 − p₀)`, where `p₀` is the
+  starting price. That is the variance of the final payout. A correct price can't move more than
+  that in total. Any extra movement is noise.
 
-The simulation below draws an event "a Brownian motion ends above 0" and prices it at every step
-with the exact conditional probability, then adds quoting noise to a copy.
+The simulation below creates an event ("a random walk ends above 0") and prices it correctly at
+every step. Then it adds random noise of 3 cents to a copy of the price.
 
 ```python
 """A fair price is a martingale: its average ends where it started, and its squared moves add up to p0(1 - p0)."""
@@ -147,22 +158,27 @@ average sum of squared price moves 0.2354 vs p0(1 - p0) = 0.2361
 noisy market: 0.6334, 2.7 times the bound
 ```
 
-The fair price's squared moves add up to 0.2354 against a bound of 0.2361, as the martingale
-property says. The noisy copy has the same start and the same end but moves 2.7 times as much.
-This is a practical test on real data: collect the price history of many resolved contracts and
-compare the average sum of squared changes with `p₀(1 − p₀)`. It also tells a market maker how
-much variance is left: `p(1 − p)` at the current price, however much time remains
-([market making, section 3](prediction-markets-market-making.md#3-quoting-by-hand-fair-value-spread-and-inventory-skew)).
+For the correct price, the squared changes add up to 0.2354, very close to the theoretical 0.2361.
+The noisy copy starts and ends in the same places but moves 2.7 times as much.
+
+You can run the same test on real data: collect the price histories of many finished contracts and
+compare their average total squared change with `p₀(1 − p₀)`. If prices move much more than that,
+they are overreacting to news, and a strategy that bets against large moves may work. The result
+also tells a market maker how much risk is left in a contract: `p(1 − p)` at the current price,
+however much time remains (see
+[market making, section 3](prediction-markets-market-making.md#3-quoting-on-an-order-book)).
 
 ---
 
-## 4. Combining forecasters: average, then extremise
+## 4. Combining several forecasts
 
-Averaging several forecasts usually beats any one of them. But when the forecasters hold
-**different** pieces of information, the plain average is too timid: each forecaster's probability
-is pulled towards 0.5 by what they can't see, and averaging doesn't undo that. Pooling log-odds
-and then multiplying by a factor `a > 1` (**extremising**) recovers much of what a single
-forecaster with all the information would say.
+Averaging several forecasts usually beats any single one. But when each forecaster knows something
+different, the simple average is too cautious. Each forecaster's own probability is already pulled
+towards 0.5 by everything they don't know, and averaging doesn't fix that.
+
+A better method is to average the forecasts as **log-odds**, `ln(p / (1 − p))`, and then multiply
+the result by a factor greater than 1. This is called **extremising**, and it moves the combined
+forecast further from 0.5.
 
 ```python
 """Combining forecasters who each hold a different piece of the information: average, then extremise."""
@@ -215,24 +231,27 @@ for name, p in [("one forecaster", forecasts[:, 0]), ("average probability", mea
  someone who sees all signals: Brier 0.0946
 ```
 
-With five forecasters each holding one independent piece, the plain average improves the Brier
-score from 0.224 to 0.202, and extremising takes it to 0.095, matching someone who sees every
-signal. The fitted factor of 11.4 is close to what theory gives for this setup, `k√k ≈ 11.2`:
-averaging divides the evidence by `k` instead of adding it up, and each forecaster's own log-odds
-is shrunk by `√k` for what they can't see. In practice the forecasters share most of their
-information, so the right factor is much smaller (1.5 to 3 is typical in forecasting studies),
-and it should always be fitted on resolved questions, as here, rather than guessed.
+Each of the five forecasters here sees one independent piece of information. The simple average
+improves the Brier score from 0.224 to 0.202. Extremising brings it down to 0.095, the same as
+someone who could see every piece.
 
-The same idea applies to a market price and your own model: if the model uses information the
-market doesn't, the combination should be more extreme than either.
+The fitted factor of 11.4 matches what theory predicts for this setup, `k√k ≈ 11.2` with `k = 5`.
+Averaging divides the evidence by `k` when it should add it up, and each forecaster's log-odds is
+already shrunk by about `√k` for the pieces they can't see.
+
+Real forecasters share most of what they know, so the right factor is much smaller, typically
+between 1.5 and 3 in forecasting studies. It should always be fitted on past questions with known
+outcomes, as the code does, rather than guessed. The same applies to combining a market price with
+your own model: if the model uses information the market doesn't have, the combined forecast
+should be more extreme than either.
 
 ---
 
-## 5. Sizing a position: the Kelly rule
+## 5. How much to bet: the Kelly rule
 
-Suppose you think YES is 50% likely and it trades at 0.40. You have an edge, but how much of your
-bankroll should you put in? The **Kelly rule** picks the fraction that maximises the long-run
-growth rate of wealth. For a contract bought at price `p` with true probability `q` it is
+Say you think YES is 50% likely and it trades at 0.40. You have an edge, but how much of your money
+should you bet? The **Kelly rule** gives the fraction that makes your money grow fastest over many
+bets. For a contract bought at price `p` that you think has probability `q`, it is:
 
 ```
 f* = (q − p) / (1 − p)
@@ -267,22 +286,25 @@ Kelly fraction of bankroll: 0.167
 double Kelly: median wealth x  1.00, P(ending below half) 47.3%
 ```
 
-Full Kelly grows fastest in the long run but has big swings; betting twice Kelly grows no faster
-than not betting at all (a median of 1.00) while risking half your money half the time. Half Kelly
-gives up some growth for far smaller drawdowns. And Kelly assumes you know `q` exactly, which you
-never do; overestimating your edge pushes you towards the double-Kelly row. That's why practitioners
-bet a fraction of Kelly.
+Full Kelly gives the fastest growth over time, but your wealth swings a lot along the way. Betting
+twice the Kelly amount grows no faster than not betting at all (the typical result is 1.00 times
+your money), while giving you nearly a 50% chance of losing half of it. Half Kelly gives up some
+growth for much smaller losses along the way.
+
+Kelly also assumes your probability is exactly right, which it never is. If you overestimate your
+edge, you end up betting more than Kelly without meaning to, which moves you towards the bad
+double-Kelly row. That's why most people bet a fraction of the Kelly amount.
 
 ---
 
-## 6. Kelly across several outcomes
+## 6. Kelly with several outcomes
 
-With several mutually exclusive outcomes, such as the candidates in one election, you can buy YES
-on more than one. If the prices add up to exactly 1, the Kelly answer is surprisingly clean: put
-the fraction of wealth equal to **your probability** on each outcome. The growth rate you then get
-is the **Kullback-Leibler divergence** between your beliefs and the prices,
-`Σ qᵢ ln(qᵢ / pᵢ)`: the further your beliefs are from the market's, the faster you grow, if you
-are right.
+When an event has several outcomes, such as the candidates in one election, you can buy YES on
+more than one. If the prices add up to exactly 1, the Kelly answer is simple: put a fraction of
+your money on each outcome equal to your own probability for it. The growth rate you get is then
+the **Kullback-Leibler (KL) divergence** between your probabilities and the prices,
+`Σ qᵢ ln(qᵢ / pᵢ)`, which measures how different the two sets of probabilities are. The more you
+disagree with the market, the faster you grow, if you are right.
 
 ```python
 """Kelly across several mutually exclusive outcomes: bet your beliefs, and growth equals the KL divergence."""
@@ -321,68 +343,69 @@ growth per bet 0.0258, KL(beliefs || prices) 0.0258
 Kelly on B alone (f = 0.143): growth per bet 0.0226
 ```
 
-The optimiser lands on the beliefs and the growth matches the KL divergence. Betting only on the
-outcome with the biggest edge, sized by the one-outcome rule of section 5, grows more slowly
-(0.0226 against 0.0258), because the full answer also uses the information that A is overpriced.
-Buying B and C at your probabilities is the same as being short A.
+The optimiser ends up exactly at your probabilities, and the growth rate equals the KL divergence.
+Betting only on B, the outcome with the biggest edge, using the one-outcome rule from section 5,
+grows more slowly: 0.0226 against 0.0258. That's because it ignores your view that A is too
+expensive. Putting your money on B and C in the right amounts is the same as betting against A.
 
-When the asks add up to more than 1 (the usual case, because of the spread and fees), a full set
-costs more than it pays, cash beats the full set, and the optimum keeps some cash and bets only on
-outcomes whose edge is big enough. There is no closed form then, but the same optimiser with a
-cash variable finds it.
+Usually the offers add up to more than 1, because of the spread and fees. Then a full set of
+contracts costs more than it pays, so holding cash is better than spreading everything across the
+outcomes. The best bet keeps some cash and only buys outcomes where the edge is large enough. There
+is no simple formula for that case, but the same optimiser can find it if you add cash as an
+option.
 
 ---
 
 ## 7. Interview questions
 
 **Q1. Your model says 50% and the market says 40%. How much do you bet?**
-Kelly says `(0.5 − 0.4) / (1 − 0.4) ≈ 16.7%` of the bankroll. I'd bet a fraction of that, maybe a
-quarter to a half, because my 50% is an estimate. If the market is liquid and well informed, a
-10-point gap is more likely to mean my model is missing something than that I've found free money,
-so I'd also look for what the market knows.
+Kelly says `(0.5 − 0.4) / (1 − 0.4)`, about 16.7% of my money. I'd bet less than that, maybe a
+quarter to a half of it, because my 50% is only an estimate. If the market is busy and well
+informed, a 10-point gap more likely means my model is missing something than that I've found free
+money, so I'd also try to work out what the market knows that I don't.
 
 **Q2. How would you check whether a prediction market's prices are any good?**
-Collect resolved contracts with the price at some fixed time before resolution, then compute the
-Brier score and log loss and plot calibration: bucket the prices, and compare each bucket's average
-price with how often its events happened. I'd split by price level to look for the
-favourite-longshot bias and by time to resolution, because prices usually get better close to the
-event.
+I'd collect finished contracts and take each one's price at a fixed time before the result, say a
+week. Then I'd compute the Brier score and log loss, and check calibration by grouping the prices
+into ranges and comparing each range with how often its events happened. I'd also split the
+results by price, to look for the favourite-longshot bias, and by time to the result, because
+prices usually get more accurate closer to the event.
 
-**Q3. Why is the Brier score proper? Show it.**
-If the event has probability `q` and you report `r`, your expected Brier score is
-`q(1 − r)² + (1 − q)r²`. Its derivative in `r` is `−2q(1 − r) + 2(1 − q)r = 2(r − q)`, zero at
-`r = q`, and the second derivative is positive, so the expected score is lowest when you report the
-truth. An improper rule, like the absolute error `|r − outcome|`, is minimised by reporting 0 or 1,
-which is why it is not used.
+**Q3. Why is the Brier score a proper scoring rule?**
+Say the event has true probability `q` and you forecast `r`. Your expected Brier score is
+`q(1 − r)² + (1 − q)r²`. Its derivative with respect to `r` is `2(r − q)`, which is zero at
+`r = q`, and the second derivative is positive, so the expected score is lowest when you forecast
+the truth. Compare the absolute error `|r − outcome|`: its expected value is lowest at 0 or 1, so
+it rewards exaggerating, which is why nobody uses it.
 
-**Q4. A contract starts at 0.50. Over its life the price moved up and down a lot: the sum of its
-squared daily changes was 0.9. What do you conclude?**
-For a fair price the expected sum of squared changes is `p₀(1 − p₀) = 0.25`. One contract can
-differ by chance, but across many contracts an average far above `p₀(1 − p₀)` means prices
-overreact: they move more than new information justifies. That suggests a strategy that fades
-large moves, which I'd test on resolved contracts after fees.
+**Q4. A contract started at 0.50. Its squared daily price changes add up to 0.9. What do you
+conclude?**
+If the price were a correct probability, the squared changes would add up to about
+`0.5 × 0.5 = 0.25` on average. One contract can be off by chance, but if many contracts show
+totals well above `p₀(1 − p₀)`, prices are overreacting to news. That suggests betting against
+large moves, which I'd test on finished contracts after fees before trusting it.
 
 **Q5. Five analysts each give a probability for the same event. How do you combine them?**
-Average the log-odds rather than the probabilities, and if they work from different information,
-extremise: multiply the averaged log-odds by a factor above 1. I'd fit that factor on past
-questions where the outcomes are known, because it depends on how much the analysts' information
-overlaps: near 1 if they all read the same sources, larger if each knows something different.
+I'd average their log-odds rather than their probabilities. If they work from different
+information, I'd then multiply the average by a factor above 1 to make it more extreme. I'd fit
+that factor on past questions with known answers, because it depends on how much the analysts'
+information overlaps: close to 1 if they all read the same sources, larger if each knows something
+different.
 
-**Q6. You can bet on three candidates priced 0.50, 0.30 and 0.20 and you believe 0.40, 0.40 and
-0.20. What do you hold?**
-If the prices add up to 1 and there are no fees, Kelly says put 40%, 40% and 20% of wealth on the
-three, your own probabilities. That is the same as being short the first candidate, whom I think
-overpriced, and long the second. The expected log growth per bet equals the KL divergence between
-my beliefs and the prices, 0.026 here. With a spread, I'd keep cash and drop the third, where I
-have no edge.
+**Q6. Three candidates are priced at 0.50, 0.30 and 0.20, and you believe 0.40, 0.40 and 0.20. What
+do you hold?**
+If the prices add up to exactly 1 and there are no fees, Kelly says to put 40%, 40% and 20% of my
+money on the three, matching my probabilities. That works out as betting against the first
+candidate, whom I think is overpriced, and for the second. My expected growth per bet is the KL
+divergence between my probabilities and the prices, about 0.026. With a spread I'd keep some cash
+instead and skip the third, where I have no edge.
 
-**Q7. Why do longshots tend to be overpriced, and can you trade it?**
-Demand for lottery-like payoffs, plus costs that make the correction expensive: selling a 3-cent
-contract (buying NO at 0.97) ties up 97 cents for at most 3 cents of profit, and fees shaped like
-`p(1 − p)` are a larger share of a small price. Trading it means selling many cheap contracts, so
-the returns are small per trade with rare large losses, which needs scenario limits, a careful
-check that the bias holds after fees on the venue in question, and enough capital not to mind the
-cost of cash.
+**Q7. Why are long shots usually overpriced, and can you make money from it?**
+Some people like lottery-style bets, and correcting the price is costly. Selling a 3-cent contract
+means buying NO at 0.97, which ties up 97 cents to make at most 3, and fees shaped like `p(1 − p)`
+are a large share of a small price. Trading it means selling lots of cheap contracts: many small
+gains and the occasional large loss. I'd want scenario limits, a check that the bias survives the
+fees on that particular venue, and enough capital that tying it up for months is acceptable.
 
 ---
 
@@ -390,16 +413,15 @@ cost of cash.
 
 | Term | Meaning |
 |---|---|
-| Favourite-longshot bias | Longshots tend to be overpriced and favourites underpriced |
-| Proper scoring rule | A score that is best when you report your true probability |
-| Brier score | Mean squared difference between a forecast probability and the 0/1 outcome |
-| Log loss | Minus the average log of the probability given to what actually happened |
 | Calibration | Whether events forecast at x% happen about x% of the time |
-| Sharpness | How far forecasts move away from the base rate; useful forecasts are calibrated and sharp |
-| Martingale | A process whose expected next value, given everything so far, is its current value |
-| Excess volatility | Prices moving more than the information arriving can justify |
-| Log-odds | ln(p / (1 − p)); averaging forecasts in log-odds treats confident forecasts more fairly than averaging probabilities |
-| Extremising | Multiplying pooled log-odds by a factor above 1 to undo the shrinkage of forecasters with partial information |
-| Kelly rule | Bet the fraction of wealth that maximises the long-run growth rate |
-| Fractional Kelly | Betting a fixed share (often a half or a quarter) of the Kelly amount, to allow for estimation error |
-| Kullback-Leibler divergence | Σ qᵢ ln(qᵢ / pᵢ): how far one distribution is from another; here, the Kelly growth rate |
+| Favourite-longshot bias | Unlikely outcomes tend to be overpriced and likely ones underpriced |
+| Proper scoring rule | A score that is best on average when you give your true probability |
+| Brier score | The average squared difference between a forecast probability and the 0/1 outcome |
+| Log loss | Minus the average log of the probability given to what actually happened |
+| Sharpness | How far forecasts move away from the average rate; useful forecasts are calibrated and sharp |
+| Martingale | A process whose expected next value, given everything so far, equals its current value |
+| Log-odds | ln(p / (1 − p)), the probability rewritten on a scale from minus to plus infinity |
+| Extremising | Multiplying combined log-odds by a factor above 1, to undo the caution of forecasters who each know only part of the picture |
+| Kelly rule | Bet the fraction of your money that makes it grow fastest over many bets |
+| Fractional Kelly | Betting a fixed share (often a half or a quarter) of the Kelly amount, to allow for errors in your probability |
+| KL divergence | Kullback-Leibler divergence, Σ qᵢ ln(qᵢ / pᵢ): how different one set of probabilities is from another |

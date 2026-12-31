@@ -2,32 +2,31 @@
 
 [Back to the index](../../README.md#3-prediction-markets)
 
-How event contracts work and what their prices mean. This page covers the contract itself, the
-link between price and probability, the YES/NO order book, fees, and the risks that come from
-the rules rather than the price. Each of the other pages in the chapter takes one question
-further:
+A prediction market lets people bet on whether something will happen. This page explains the
+contract, how its price relates to a probability, how the order book works, what fees do, and
+the risks that come from the contract's rules. The other pages in this chapter go further:
 
 | Page | What it covers |
 |---|---|
-| [Arbitrage and links to other markets](prediction-markets-arbitrage.md) | Outcomes that must add up to one, strike ladders, logical constraints found with a linear program, the same event on two venues, rate-decision contracts against fed funds futures, index contracts against the options smile |
-| [Market making](prediction-markets-market-making.md) | The LMSR and constant-product automated market makers, quoting with an inventory skew, news and resolution, risk by scenario across related contracts |
-| [Forecasting and sizing](prediction-markets-forecasting.md) | Known biases, scoring rules and calibration, prices as martingales, combining forecasters, the Kelly rule for one and for several outcomes |
+| [Arbitrage and links to other markets](prediction-markets-arbitrage.md) | Prices that can't all be right at once, and how event contracts compare with interest rate futures and options |
+| [Market making](prediction-markets-market-making.md) | Automated market makers, quoting on an order book, and managing risk across related contracts |
+| [Forecasting and sizing](prediction-markets-forecasting.md) | How good market prices are as forecasts, how to score and combine forecasts, and how much to bet |
 
-Related pages elsewhere, which this chapter links to rather than repeats:
-[market making](../2-markets/market-making.md) (adverse selection, inventory, quoting),
-[Greeks](../2-markets/greeks.md) and [finance](../2-markets/finance.md#6-options) (binary options
-are the same payoff), [probability](../1-math/probability.md) (expected value, Bayes, martingales).
+Some of the ideas come from other parts of the wiki, and are linked rather than repeated:
+[market making](../2-markets/market-making.md), binary options in
+[finance](../2-markets/finance.md#6-options) and [Greeks](../2-markets/greeks.md), and expected
+value and Bayes' rule in [probability](../1-math/probability.md).
 
-Each term is explained the first time it appears, and each page ends with a glossary. Every code
-block runs on its own (`uv run python file.py`); the block after it shows its output.
+Every code block runs on its own (`uv run python file.py`), and the block after it is its real
+output. Terms are explained when they first appear, and there is a glossary at the end.
 
 Contents:
 
 1. [What a prediction market is](#1-what-a-prediction-market-is)
-2. [Price, probability and the cost of waiting](#2-price-probability-and-the-cost-of-waiting)
+2. [Price and probability](#2-price-and-probability)
 3. [YES, NO and the order book](#3-yes-no-and-the-order-book)
-4. [Fees and the band where nobody can trade](#4-fees-and-the-band-where-nobody-can-trade)
-5. [Risks specific to event contracts](#5-risks-specific-to-event-contracts)
+4. [Fees](#4-fees)
+5. [Risks that come from the rules](#5-risks-that-come-from-the-rules)
 6. [Interview questions](#6-interview-questions)
 7. [Glossary](#7-glossary)
 
@@ -35,37 +34,36 @@ Contents:
 
 ## 1. What a prediction market is
 
-A prediction market lists **event contracts**: a contract pays $1 if a stated event happens
-("the central bank cuts rates at its March meeting", "inflation prints above 0.3%", "candidate A
-wins") and $0 if it doesn't. Traders buy and sell these contracts between $0 and $1, so the
-price reads like a probability: a contract at $0.62 says the market thinks the event is roughly
-62% likely.
+A prediction market lists **event contracts**. Each one pays $1 if a stated event happens and $0
+if it doesn't. Examples: "the central bank cuts rates at its March meeting", "monthly inflation
+is above 0.3%", "candidate A wins". Contracts trade between $0 and $1, so the price can be read as
+the market's probability. A price of $0.62 means the market thinks the event is about 62% likely.
 
-They come in a few forms:
+There are three main kinds of venue:
 
 | Kind | How it works | Examples |
 |---|---|---|
-| Regulated exchange | A futures-style exchange lists event contracts, holds the collateral and settles them | Kalshi in the US, regulated by the Commodity Futures Trading Commission |
-| Blockchain-based | Contracts are tokens backed by a stablecoin; an "oracle" (a separate process) reports the result | Polymarket |
-| Academic or play money | Small stakes, used for research or internal forecasting | The Iowa Electronic Markets, company-internal markets |
+| Regulated exchange | A futures exchange lists the contracts, holds everyone's money and pays out | Kalshi in the US, regulated by the Commodity Futures Trading Commission |
+| Blockchain-based | Contracts are tokens backed by a dollar-pegged cryptocurrency (a stablecoin). A separate process, the "oracle", reports the result | Polymarket |
+| Research or play money | Small or no stakes, used for research or forecasting inside a company | The Iowa Electronic Markets |
 
-From a quant's point of view an event contract is a **binary (digital) option** on an event
-instead of on a price. The same tools apply: no-arbitrage bounds, implied probabilities, market
-making with adverse selection, and position sizing. What's different is that the underlying is
-often not traded, the payoff jumps from 0 to 1 at a single moment, and the rules that decide the
-outcome matter as much as the price.
+To a quant, an event contract is a **binary option** (also called a digital option): it pays a
+fixed amount if a condition is true at expiry. Most of the usual tools still work: no-arbitrage
+bounds, reading probabilities from prices, market making and position sizing. Three things are
+different. Often nothing related trades that you could hedge with. The value jumps to 0 or 1 at a
+single moment. And the written rules that decide the result matter as much as the price.
 
 ---
 
-## 2. Price, probability and the cost of waiting
+## 2. Price and probability
 
-If you buy YES at price `p` and the event happens, you make `1 − p` on a stake of `p`. If it
-doesn't, you lose `p`. Your expected profit is `q − p`, where `q` is the true probability, so you
-buy when you think `q > p` and sell when you think `q < p`.
+Say you buy YES at a price `p`. If the event happens you gain `1 − p`; if not you lose `p`. If the
+true probability is `q`, your expected profit is `q − p`. So you buy when you think `q` is above
+the price and sell when you think it is below.
 
-The price is not quite the probability, though. Your $0.94 is locked up until the event resolves,
-and in the meantime it could have earned interest. A contract that is certain to pay $1 in six
-months is worth the discount factor, not $1:
+The price isn't exactly the probability, though, because your money is tied up until the contract
+pays out. Money that sits for six months could have earned interest, so a contract that is
+certain to pay $1 in six months is worth a little less than $1 today:
 
 ```python
 """A contract that pays $1 if the event happens: what its price says, and what it earns."""
@@ -90,41 +88,45 @@ price of a certain event: 0.9805
 probability implied by 0.94 after discounting: 0.9587
 ```
 
-So a long-dated "sure thing" trading at 0.94 isn't free money at 6.38%: after the cost of cash it
-implies a probability of about 96%, and the remaining gap is your reward for taking on the rule and
-venue risks in section 5. For short-dated contracts (days) the discounting is negligible.
+A long-dated contract at 0.94 looks like it returns 6.38%, but part of that is just interest.
+Once you allow for the 4% you could earn on cash, the price implies a probability of about 96%.
+The rest is pay for the risks in section 5. For contracts that resolve within days, interest
+makes almost no difference.
 
 ---
 
 ## 3. YES, NO and the order book
 
-Every contract has two sides: YES pays $1 if the event happens, NO pays $1 if it doesn't. One YES
-plus one NO always pays exactly $1, so:
+Each contract has two sides. YES pays $1 if the event happens and NO pays $1 if it doesn't, so one
+of each always pays exactly $1 together. That has three consequences.
 
-- **A pair is worth $1.** Venues "mint" a YES and a NO together when someone deposits $1, and
-  "redeem" a pair for $1. That keeps `price(YES) + price(NO)` close to 1.
-- **Buying NO at 0.40 is the same as selling YES at 0.60.** Most venues show one combined book:
-  a bid for NO at 0.40 appears as an offer of YES at 0.60.
-- **Collateral is fixed.** A YES buyer at 0.62 puts up 0.62 and the NO side puts up 0.38. Nobody
-  can lose more than they paid, so there are no margin calls.
+First, a YES and a NO together are worth $1. The venue creates ("mints") a pair when someone pays
+in $1 and swaps a pair back for $1 ("redeems"). That keeps the YES price plus the NO price close
+to 1.
 
-| You want to | Equivalent trade | Maximum loss |
+Second, buying NO at 0.40 is the same trade as selling YES at 0.60. Most venues show a single
+order book, where a bid for NO at 0.40 appears as an offer to sell YES at 0.60.
+
+Third, nobody can lose more than they paid. A YES buyer at 0.62 puts up 0.62 and the person on the
+NO side puts up 0.38. The full $1 is held from the start, so there are no margin calls.
+
+| You want to | The same trade as | Most you can lose |
 |---|---|---|
 | Buy YES at p | Sell NO at 1 − p | p |
 | Buy NO at 1 − p | Sell YES at p | 1 − p |
-| Hold YES and NO | Hold $1 | 0 |
+| Hold one YES and one NO | Hold $1 | 0 |
 
-Prices move in cents (one tick = $0.01) on most venues, which matters a lot near 0 and 1: a
-contract at 0.02 can only move to 0.01 or 0.03, a 50% change.
+On most venues prices move in steps of one cent. Near 0 and 1 that step is large: a contract at
+0.02 can only move to 0.01 or 0.03, a 50% change either way.
 
 ---
 
-## 4. Fees and the band where nobody can trade
+## 4. Fees
 
-Venues charge per contract, and a common shape is a fee proportional to `p(1 − p)`: largest at
-0.50, near zero at the extremes. A US regulated exchange uses this shape with a factor of about
-0.07, rounded up to the next cent per order. `p(1 − p)` is also the variance of the payoff, so the
-fee scales with how uncertain the contract is.
+Many venues charge a fee per contract that is proportional to `p(1 − p)`. The fee is largest at a
+price of 0.50 and close to zero near 0 or 1. One US exchange uses a factor of about 0.07 and
+rounds the fee up to the next cent on each order. (`p(1 − p)` is also the variance of the payout,
+so the fee is highest where the outcome is most uncertain.)
 
 ```python
 """A fee that scales with p(1 - p): what it costs, and how big an edge must be to beat it."""
@@ -163,83 +165,92 @@ price   fee per contract   as share of stake
 buy YES at 0.50 only if q > 0.5175; sell YES only if q < 0.4825
 ```
 
-Three things follow:
+The fee means a price is only a rough reading of the probability. In this example a trader who
+buys at 0.50 and holds to the end only profits if their probability is above 0.5175, and a seller
+only if theirs is below 0.4825. If everyone's view is between those two numbers, nobody can make
+money by moving the price, so a price of 0.50 is consistent with any probability in that range.
 
-- **A no-trade band.** Around any price there is a band, here 0.4825 to 0.5175, inside which
-  nobody can profit from moving the price to their own belief. A price inside the band is
-  consistent with any probability in it, so the price is a fuzzy reading of the probability.
-- **Cheap contracts are expensive to buy.** At 0.05 the fee is 6.8% of the stake, so a longshot
-  needs a large edge before it is worth buying. That is one reason longshots stay overpriced
-  ([forecasting, section 1](prediction-markets-forecasting.md#1-is-the-price-a-good-forecast)).
-- **Round trips cost double.** Buying and selling before resolution pays the fee twice; holding
-  to resolution pays it once (settlement is usually free). Short-term trading strategies need an
-  edge of at least two fees plus the spread.
+Fees also weigh heavily on cheap contracts. At a price of 0.05 the fee is 6.8% of what you pay, so
+you need a big edge before buying one. This is one reason long shots stay overpriced (see
+[forecasting](prediction-markets-forecasting.md#1-how-good-are-market-prices)).
 
-Market makers often get lower fees or rebates, which is how venues pay for the liquidity the
-[market-making page](prediction-markets-market-making.md) describes.
+If you hold a contract until it pays out you pay the fee once, because settlement is usually free.
+If you buy and then sell before the end, you pay it twice. Short-term trading therefore needs an
+edge of at least two fees plus the bid-ask spread.
+
+Venues often charge market makers less, or pay them a rebate, to encourage them to quote. The
+[market-making page](prediction-markets-market-making.md) covers how they quote.
 
 ---
 
-## 5. Risks specific to event contracts
+## 5. Risks that come from the rules
 
-- **Resolution risk.** The contract pays on what its rules say, not on what you think happened. A
-  "rate cut" contract may resolve on the announced target range, not on a market rate; a delayed
-  data release may resolve as NO or be voided. Read the rules before the price.
-- **Oracle risk** (blockchain markets). The result is reported by a separate process, sometimes a
-  vote of token holders. Disputes, delays and outright wrong reports have happened.
-- **Settlement and venue risk.** Collateral sits with the venue or in a smart contract until
-  resolution; a venue failure or a contract bug can lose it.
-- **Regulatory risk.** Which events may be listed, and who may trade them, differs by country and
-  has changed quickly; a market can be closed or delisted before it resolves.
-- **Liquidity risk.** Depth is often thin away from big events, so exiting early can cost more
-  than the spread suggests.
-- **Correlation.** Many markets on one event (who wins, margin, turnout, other races) move
-  together; position limits should be on scenarios
-  ([market making, section 5](prediction-markets-market-making.md#5-risk-by-scenario-across-related-contracts)).
+The contract pays according to its written rules, not according to what you think happened. A
+"rate cut" contract might be decided by the announced target range rather than by a market rate.
+If a data release is delayed, the contract might resolve as NO or be cancelled with stakes
+returned ("voided"). Read the rules before you look at the price.
+
+On blockchain markets the result is reported by an oracle, which is sometimes a vote of token
+holders. Results have been disputed, delayed and occasionally reported wrongly.
+
+Your money sits with the venue, or in a program on the blockchain (a smart contract), until the
+contract pays out. If the venue fails or the program has a bug, the money can be lost.
+
+The law on which events can be listed, and who can trade them, differs by country and has changed
+quickly. A market can be shut down before it pays out.
+
+Many markets have few orders away from the big events, so getting out early can cost much more than
+the quoted spread suggests.
+
+Finally, contracts on the same event move together. "A wins", "A wins by more than 5 points" and
+"turnout is high" all depend on one election, so risk limits should be set per outcome of the
+election rather than per contract (see
+[market making, section 5](prediction-markets-market-making.md#5-risk-across-related-contracts)).
 
 ---
 
 ## 6. Interview questions
 
-**Q1. A contract on an event you consider certain trades at 0.97 and resolves in a year. Is it
+**Q1. A contract on an event you think is certain trades at 0.97 and pays out in a year. Is it
 free money?**
-Not quite. With cash rates at 4%, a certain $1 in a year is worth about 0.961, so 0.97 is actually
-slightly rich against cash. Before buying it, I'd compare its return with a Treasury bill and then
-ask what else could go wrong: the resolution wording, the venue, regulation. The few cents left
-over are mostly pay for those risks.
+Not really. If cash earns 4%, a guaranteed $1 in a year is worth about 0.961 today, so at 0.97 the
+contract is actually a bit expensive compared with leaving the money in Treasury bills. Even if it
+were cheaper, I'd want to know what else could go wrong: how the rules are worded, whether the
+venue is sound, whether the market could be closed. The last few cents are mostly payment for
+those risks.
 
-**Q2. How is an event contract related to a binary option, and what does that tell you about
-hedging it?**
-It's the same payoff: $1 if a condition holds at expiry. For a binary option on a traded price,
-the delta is a spike near the strike just before expiry, so it is hard to hedge, and the usual fix
-is to replicate it with a tight call spread. For an event with no traded underlying there's nothing
-to delta hedge at all, so the risk has to be managed with position size and with related markets.
+**Q2. How is an event contract related to a binary option, and what does that mean for hedging?**
+It's the same payout: a fixed amount if a condition holds at expiry. A binary option on a stock
+price is hard to hedge because its delta becomes a sharp spike near the strike just before expiry,
+so traders usually replicate it with a tight call spread instead. Many events, like an election,
+have nothing traded that you could hedge with at all. Then the only tools are keeping the position
+small and offsetting it with related contracts.
 
 **Q3. YES is 0.60 bid, 0.62 offered. Someone sends a bid for NO at 0.41. What happens?**
-Buying NO at 0.41 is the same as selling YES at 0.59, which is below the resting YES bid of 0.60,
-so the orders cross. The YES buyer puts up 0.60 and the NO buyer only needs to put up 0.40 to make
-the $1 for a pair, so the venue mints a YES and a NO and fills both: the YES bidder pays 0.60 and
-the NO buyer pays 0.40, a cent better than they asked for (the resting order sets the price). A
-bid for NO at 0.37 would instead rest as a YES offer at 0.63, behind the best offer.
+A NO bid at 0.41 is the same as an offer to sell YES at 0.59. That's below the YES bid of 0.60, so
+the two orders match. Together they put up at least $1, so the venue creates a YES and a NO and
+gives one to each. The YES buyer pays their 0.60, and the NO buyer pays 0.40, a cent less than they
+offered, because the order already in the book sets the price. If the NO bid had been 0.37, it
+would just sit in the book as a YES offer at 0.63, behind the best offer of 0.62.
 
-**Q4. A venue charges `0.07 · p(1 − p)` per contract. Your model says 0.53 and the market is
-0.50 bid, 0.51 offered. Do you trade?**
-Buying at 0.51 costs about 0.0175 in fees, so I need my probability above about 0.5275. At 0.53 I
-have under a quarter of a cent of edge per contract after fees, which is well inside the error of
-any model, so no, unless I can join the bid as a maker and pay less. The general point: with fees
-shaped like `p(1 − p)`, small edges near 0.5 are the most expensive to act on.
+**Q4. The fee is `0.07 · p(1 − p)` per contract. Your model says 0.53 and the market is 0.50 bid,
+0.51 offered. Do you buy?**
+Buying at 0.51 costs about 1.75 cents in fees, so I'd need a probability above about 0.5275 to
+break even. My 0.53 leaves less than a quarter of a cent per contract, which is far smaller than
+the error in any model, so I wouldn't buy. I might join the bid instead and hope to pay less. In
+general, this fee makes small edges near 0.50 the most expensive to trade on.
 
-**Q5. Why might a contract never trade above 0.98 even when the outcome is all but certain?**
-Three reasons that add up: the cost of locking $0.98 until resolution (cash could earn interest),
-the fee and the one-cent tick (a buyer at 0.99 makes one cent minus fees), and the leftover risks
-of wording, voiding and venue failure. Nobody wants to tie up 98 cents to earn 2 when a Treasury
-bill pays more for less risk.
+**Q5. Why might a contract stay below 0.98 even when the outcome is almost certain?**
+Several costs add up. The buyer's money is tied up until payout instead of earning interest. The
+fee and the one-cent price step leave very little profit at 0.99. And the risks of wording,
+cancellation and the venue never quite go away. Few people want to tie up 98 cents to make 2 when
+a Treasury bill pays more with less risk.
 
 **Q6. What would you read before trading a new event contract?**
-The resolution rules: the exact source that decides the outcome, the time it is read, what
-happens if the source is late, revised or ambiguous, and whether the contract can be voided. Then
-the fee schedule, the position limits, how collateral is held, and how deep the book is. The price
-comes last, because a mispricing often turns out to be a difference in wording.
+The rules first: the exact source that decides the result, what time it is checked, what happens if
+the source is late, revised or unclear, and when the contract is cancelled. Then the fees, the
+position limits, where the money is held and how many orders are in the book. I'd look at the
+price last, because an apparent mispricing often turns out to be a difference in wording.
 
 ---
 
@@ -247,13 +258,16 @@ comes last, because a mispricing often turns out to be a difference in wording.
 
 | Term | Meaning |
 |---|---|
-| Event contract | A contract that pays $1 if an event happens and $0 otherwise |
-| YES / NO | The two sides of an event contract; one of each always pays exactly $1 together |
-| Binary (digital) option | An option that pays a fixed amount if a condition holds at expiry |
-| Mint / redeem | Create a YES-NO pair for $1 of collateral / swap a pair back for $1 |
-| Tick | The smallest price step, usually one cent |
-| No-trade band | The range of prices around a probability inside which fees make correcting the price unprofitable |
-| Maker / taker | The side whose resting order was hit / the side that hit it; venues often charge the two differently |
-| Oracle | The process that reports an event's outcome to a blockchain market |
-| Resolution rules | The written conditions that decide how a contract settles |
-| Voided contract | A contract cancelled with stakes returned, for example when the event cannot be decided |
+| Event contract | A contract that pays $1 if an event happens and $0 if it doesn't |
+| YES / NO | The two sides of an event contract; one of each together always pays $1 |
+| Binary (digital) option | An option that pays a fixed amount if a condition is true at expiry |
+| Mint / redeem | Create a YES-NO pair from $1 / swap a pair back for $1 |
+| Bid / offer (ask) | The best price someone will pay / the best price someone will sell at |
+| Spread | The gap between the bid and the offer |
+| Tick | The smallest step a price can move, usually one cent |
+| Maker / taker | The trader whose order was resting in the book / the trader who traded against it |
+| Stablecoin | A cryptocurrency designed to stay worth $1 |
+| Oracle | The process that reports a result to a blockchain market |
+| Smart contract | A program on a blockchain that holds the money and pays out by its rules |
+| Resolution rules | The written conditions that decide how a contract pays out |
+| Voided contract | A contract cancelled with stakes returned, for example when the event can't be decided |
