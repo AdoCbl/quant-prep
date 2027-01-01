@@ -33,6 +33,7 @@ and link to it instead of repeating it.
 |---|---|
 | [Probability](notes/1-math/probability.md) | Toolkit (linearity, indicators, first-step analysis, Bayes, martingales), distributions and identities, 14 classic problems checked by simulation |
 | [Statistics](notes/1-math/statistics.md) | Sampling distributions, estimators, hypothesis tests, regression, regularisation, time series, covariance shrinkage, Bayesian basics |
+| [Linear regression](notes/1-math/statistics-regression.md) | Facts interviewers ask about (the two slopes, duplicated rows, R²) and practical problems: omitted variables, noisy regressors, collinearity, robust and Newey-West standard errors, overlapping returns, spurious regression, outliers, out-of-sample R² |
 | [Linear algebra](notes/1-math/linear-algebra.md) | Positive semi-definite matrices, Cholesky and correlation repair, least squares and conditioning, PCA of curve moves |
 | [Numerical methods](notes/1-math/numerical-methods.md) | Bisection, Newton, Brent, gradient descent vs Newton, calibration with Levenberg-Marquardt |
 

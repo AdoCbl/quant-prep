@@ -173,7 +173,7 @@ book" (*A Practical Guide to Quantitative Finance Interviews*, Xinfeng Zhou).
 ## 5. Statistics and linear algebra
 
 **Q33. Inverse regression prediction bias.** You regress y on x and get slope `b_yx`. To predict x from y, can you use `1/b_yx`?
-- No. `b_yx = ρ σ_y/σ_x` and `b_xy = ρ σ_x/σ_y`, so `b_yx · b_xy = ρ²`. Using `1/b_yx` instead of `b_xy` overstates the slope by `1/ρ²` and overreacts to extreme y. Each regression shrinks towards the mean in its own direction (regression to the mean).
+- No. `b_yx = ρ σ_y/σ_x` and `b_xy = ρ σ_x/σ_y`, so `b_yx · b_xy = ρ²`. Using `1/b_yx` instead of `b_xy` overstates the slope by `1/ρ²` and overreacts to extreme y. Each regression shrinks towards the mean in its own direction (regression to the mean). More in [linear regression](../1-math/statistics-regression.md#2-facts-worth-knowing).
 
 **Q34. OLS vs ridge vs lasso.**
 - **OLS** (ordinary least squares): minimise squared errors; unbiased but high variance when features are correlated.

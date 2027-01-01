@@ -39,26 +39,11 @@ Normal quantiles to know: 1.645 (one-sided 5%), 1.96 (two-sided 5%), 2.576 (two-
   - Quant context: data-mined backtests → use the deflated Sharpe ratio / a t-stat > 3 hurdle (Harvey–Liu–Zhu)
 
 ## 4. Linear regression (OLS)
-- Model y = Xβ + ε; **β̂ = (XᵀX)⁻¹Xᵀy**; Var(β̂) = σ²(XᵀX)⁻¹; σ̂² = RSS/(n−p)
-- Single regressor: β̂ = Cov(x,y)/Var(x) = ρ·σᵧ/σₓ; **R² = ρ²**
-- Regressing y on x vs x on y: β_yx · β_xy = ρ² (the slopes are *not* reciprocals unless |ρ|=1)
-- **Gauss–Markov** (linearity, exogeneity E[ε|X]=0, homoskedasticity, no autocorrelation, full rank) ⇒ OLS is BLUE. Add normal errors ⇒ exact t/F tests
-- t-stat = β̂ⱼ / SE(β̂ⱼ); F-test for joint restrictions
-- R² never falls when you add regressors → use adjusted R², AIC/BIC or out-of-sample R²
-- **Geometry**: ŷ = Hy with H = X(XᵀX)⁻¹Xᵀ (a projection); residuals ⟂ columns of X
-- **Frisch–Waugh–Lovell**: β̂ⱼ = the coefficient from regressing y on (xⱼ residualised on the other regressors)
-
-| Problem | Effect | Fix |
-|---|---|---|
-| Omitted variable (correlated with x) | **biased** β̂: bias = β_omit · Cov(x,z)/Var(x) | add control, IV |
-| Measurement error in x | attenuation toward 0: β̂ → β·Var(x*)/(Var(x*)+σᵤ²) | IV, errors-in-variables |
-| Multicollinearity | unbiased but huge SE, unstable signs | drop/combine, ridge, PCA |
-| Heteroskedasticity | β̂ unbiased, SE wrong | White / HC robust SE, WLS |
-| Autocorrelated errors | β̂ unbiased, SE too small | Newey–West (HAC) SE, GLS |
-| Overlapping returns (e.g. daily obs of 1m returns) | SE badly understated | HAC with lag ≥ overlap, non-overlapping samples |
-| Outliers / fat tails | unstable fit | robust regression (Huber), winsorise |
-
-**Duplicate-data trick question:** duplicate every row → β̂ unchanged, SEs shrink by √2, so the t-stats are spuriously inflated.
+- Model y = Xβ + ε; **β̂ = (XᵀX)⁻¹Xᵀy**; Var(β̂) = σ²(XᵀX)⁻¹. One regressor: β̂ = ρ·σᵧ/σₓ and R² = ρ²
+- The facts interviewers ask about (slope of x on y, duplicated rows, adding regressors) and the
+  practical problems (omitted variables, noisy regressors, collinearity, robust and Newey-West
+  standard errors, overlapping returns, spurious regression, outliers, out-of-sample R²) are on
+  the [linear regression page](statistics-regression.md), each checked by simulation.
 
 ## 5. Regularisation
 - **Ridge** (L2): β̂ = (XᵀX + λI)⁻¹Xᵀy; shrinks coefficients, handles collinearity, never exactly 0; Bayesian view = Gaussian prior
@@ -105,12 +90,11 @@ Normal quantiles to know: 1.645 (one-sided 5%), 1.96 (two-sided 5%), 2.576 (two-
 
 ## 10. Classic interview questions
 1. Is the sample variance biased? → With 1/n yes; 1/(n−1) is unbiased; s (the sample std) is still biased.
-2. Regress y on x with slope 2 and R²=0.5. What's the slope of x on y? → ρ²/β = 0.5/2 = 0.25 (needs ρ², not 1/β).
-3. Corr(X,Y)=ρ₁, Corr(Y,Z)=ρ₂; what range can Corr(X,Z) take? → ρ₁ρ₂ ± √((1−ρ₁²)(1−ρ₂²)) (from PSD).
-4. Coin gives 60 heads in 100 tosses — fair? → z = (60−50)/5 = 2, p≈0.046 two-sided.
-5. You test 100 strategies and the best has t=2.5 — is it real? → Multiple testing: expect ~1 at p<0.01 by chance; deflate.
-6. Why use HAC SEs on overlapping returns? → The overlap induces MA(h−1) autocorrelation, so naive SEs are too small.
-7. Add a regressor uncorrelated with y — what happens to R² and the other β's? → R² weakly ↑; the other β's change iff it is correlated with them.
-8. Expected max of n iid N(0,1)? → ≈ √(2 ln n). This is why the best backtest out of many looks good.
-9. Estimating the correlation of two assets with asynchronous closes → Epps effect / biased down; use lower-frequency or lead-lag (Dimson) adjustments.
-10. MLE of the Exp(λ) rate? → λ̂ = 1/x̄ (biased; unbiased version (n−1)/Σx).
+2. Corr(X,Y)=ρ₁, Corr(Y,Z)=ρ₂; what range can Corr(X,Z) take? → ρ₁ρ₂ ± √((1−ρ₁²)(1−ρ₂²)) (from PSD).
+3. Coin gives 60 heads in 100 tosses — fair? → z = (60−50)/5 = 2, p≈0.046 two-sided.
+4. You test 100 strategies and the best has t=2.5 — is it real? → Multiple testing: expect ~1 at p<0.01 by chance; deflate.
+5. Expected max of n iid N(0,1)? → ≈ √(2 ln n). This is why the best backtest out of many looks good.
+6. Estimating the correlation of two assets with asynchronous closes → Epps effect / biased down; use lower-frequency or lead-lag (Dimson) adjustments.
+7. MLE of the Exp(λ) rate? → λ̂ = 1/x̄ (biased; unbiased version (n−1)/Σx).
+
+Regression questions are on the [linear regression page](statistics-regression.md#12-interview-questions).
